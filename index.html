@@ -818,7 +818,7 @@
                     </div>
                     <div>
                         <span class="text-slate-400 block text-[10px]">24h 漲跌幅</span>
-                        <span id="term-header-change" class="text-sm font-black text-emerald-400">+4.82%</span>
+                        <span id="term-header-change" class="text-sm font-black text-rose-400">+4.82%</span>
                     </div>
                     <div>
                         <span class="text-slate-400 block text-[10px]">總鎖倉資金 (TVL)</span>
@@ -897,7 +897,7 @@
                     <!-- 正常下單表單 -->
                     <form id="exchange-order-form" onsubmit="submitExchangeOrder(event)" class="space-y-3.5">
                         <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
-                            <button type="button" id="btn-side-buy" onclick="setOrderSide('buy')" class="py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition">買入 (Buy)</button>
+                            <button type="button" id="btn-side-buy" onclick="setOrderSide('buy')" class="py-2 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-sm transition">買入 (Buy)</button>
                             <button type="button" id="btn-side-sell" onclick="setOrderSide('sell')" class="py-2 rounded-lg text-xs font-extrabold text-slate-400 transition">賣出 (Sell)</button>
                         </div>
 
@@ -922,7 +922,7 @@
                             </div>
                         </div>
 
-                        <button type="submit" id="ex-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm">
+                        <button type="submit" id="ex-submit-btn" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm">
                             送出買入委託單
                         </button>
                     </form>
@@ -1336,8 +1336,9 @@ contract ParametricClimateInsurance {
                 const y = height - 4 - ((val - min) / range) * (height - 8);
                 return `${x.toFixed(1)},${y.toFixed(1)}`;
             });
-            const strokeColor = isPositive ? '#34D399' : '#FB7185';
-            const fillColor = isPositive ? 'rgba(52, 211, 153, 0.16)' : 'rgba(251, 113, 133, 0.16)';
+            // 台灣市場習慣：上漲為紅色 (#FB7185)，下跌為綠色 (#34D399)
+            const strokeColor = isPositive ? '#FB7185' : '#34D399';
+            const fillColor = isPositive ? 'rgba(251, 113, 133, 0.16)' : 'rgba(52, 211, 153, 0.16)';
             const areaPath = fillArea
                 ? `<polygon points="0,${height} ${coords.join(' ')} ${width},${height}" fill="${fillColor}" />`
                 : '';
@@ -1380,9 +1381,59 @@ contract ParametricClimateInsurance {
             container.innerHTML = featuredSymbols.map(sym => {
                 const t = appState.exchange.tokens[sym];
                 const isPos = t.change24h >= 0;
+                // 台灣市場習慣：紅漲綠跌
                 const badgeCls = isPos
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                return `
+                    <div onclick="selectExchangeToken('${t.symbol}', true)" class="cursor-pointer dark-glass-card hover:border-teal-400/70 rounded-2xl p-4 shadow-lg transition flex items-center justify-between gap-3">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-black text-white">${t.symbol}</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${badgeCls}">${isPos ? '+' : ''}${t.change24h.toFixed(2)}%</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 truncate">${t.name}</div>
+                            <div class="text-lg font-black text-white pt-0.5">${t.lastPrice.toFixed(2)} <span class="text-[11px] font-bold text-slate-400">USDC</span></div>
+                        </div>
+                        <div class="w-24 h-12 shrink-0">
+                            ${buildSparklineSvg(t.sparkline, isPos, 96, 48, true)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMarketTable() {
+            const tbody = document.getElementById('market-ticker-tbody');
+            if (!tbody) return;
+            const ex = appState.exchange;
+            const keyword = (document.getElementById('market-search-input')?.value || '').trim().toLowerCase();
+
+            const filtered = Object.values(ex.tokens).filter(t => {
+                if (ex.categoryFilter === 'compute' && t.category !== 'compute') return false;
+                if (ex.categoryFilter === 'insurance' && t.category !== 'insurance') return false;
+                if (ex.categoryFilter === 'fav' && !ex.favorites.includes(t.symbol)) return false;
+                if (keyword) {
+                    const hay = `${t.symbol} ${t.name} ${t.issuer}`.toLowerCase();
+                    if (!hay.includes(keyword)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">找不到符合條件的代幣行情標的</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(t => {
+                const isSelected = t.symbol === ex.selectedToken;
+                const isFav = ex.favorites.includes(t.symbol);
+                const isPos = t.change24h >= 0;
+                // 台灣市場習慣：紅漲綠跌
+                const changeBadge = isPos
+                    ? `<span class="inline-block px-2 py-0.5 rounded-md font-extrabold bg-rose-500/15 text-rose-400 border border-rose-500/30">+${t.change24h.toFixed(2)}%</span>`
+                    : `<span class="inline-block px-2 py-0.5 rounded-md font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${t.change24h.toFixed(2)}%</span>`;
+
                 return `
                     <div onclick="selectExchangeToken('${t.symbol}', true)" class="cursor-pointer dark-glass-card hover:border-teal-400/70 rounded-2xl p-4 shadow-lg transition flex items-center justify-between gap-3">
                         <div class="space-y-1 min-w-0">
@@ -1507,18 +1558,19 @@ contract ParametricClimateInsurance {
         function setOrderSide(side) {
             appState.exchange.orderSide = side;
             const isBuy = side === 'buy';
+            // 台灣市場習慣：買入為紅色 (rose-600)，賣出為綠色 (emerald-600)
             document.getElementById('btn-side-buy').className = isBuy
-                ? 'py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition'
+                ? 'py-2 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-sm transition'
                 : 'py-2 rounded-lg text-xs font-extrabold text-slate-400 transition';
             document.getElementById('btn-side-sell').className = !isBuy
-                ? 'py-2 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-sm transition'
+                ? 'py-2 rounded-lg text-xs font-extrabold bg-emerald-600 text-white shadow-sm transition'
                 : 'py-2 rounded-lg text-xs font-extrabold text-slate-400 transition';
 
             const submitBtn = document.getElementById('ex-submit-btn');
             submitBtn.textContent = isBuy ? '送出買入委託單' : '送出賣出委託單';
             submitBtn.className = isBuy
-                ? 'w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm'
-                : 'w-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm';
+                ? 'w-full bg-rose-600 hover:bg-rose-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm'
+                : 'w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl shadow transition text-sm';
         }
 
         function updateOrderSummary() {
@@ -1555,7 +1607,7 @@ contract ParametricClimateInsurance {
             const termChangeEl = document.getElementById('term-header-change');
             if (termChangeEl) {
                 termChangeEl.textContent = `${isPos ? '+' : ''}${tok.change24h.toFixed(2)}%`;
-                termChangeEl.className = `text-sm font-black ${isPos ? 'text-emerald-400' : 'text-rose-400'}`;
+                termChangeEl.className = `text-sm font-black ${isPos ? 'text-rose-400' : 'text-emerald-400'}`;
             }
 
             // 更新左側 24H 分時走勢大圖
@@ -1568,22 +1620,22 @@ contract ParametricClimateInsurance {
             const lowEl = document.getElementById('term-low-24h');
             if (lowEl) lowEl.textContent = `${tok.low24h.toFixed(2)} USDC`;
 
-            // 中間五檔掛單簿
+            // 中間五檔掛單簿（台灣市場習慣：賣盤委賣綠色、買盤委買紅色）
             document.getElementById('ob-pair-label').textContent = `${tok.symbol}`;
             document.getElementById('ob-last-price').textContent = `${tok.lastPrice.toFixed(2)} USDC`;
 
             document.getElementById('orderbook-asks').innerHTML = tok.asks.map(a => `
-                <div class="relative flex justify-between items-center text-xs px-2.5 py-1.5 rounded-lg overflow-hidden bg-rose-950/40 border border-rose-500/20">
-                    <div class="absolute right-0 top-0 bottom-0 bg-rose-500/25" style="width: ${Math.min(100, a.qty / 2)}%"></div>
-                    <span class="relative font-extrabold text-rose-400">${a.price.toFixed(2)}</span>
+                <div class="relative flex justify-between items-center text-xs px-2.5 py-1.5 rounded-lg overflow-hidden bg-emerald-950/40 border border-emerald-500/20">
+                    <div class="absolute right-0 top-0 bottom-0 bg-emerald-500/25" style="width: ${Math.min(100, a.qty / 2)}%"></div>
+                    <span class="relative font-extrabold text-emerald-400">${a.price.toFixed(2)}</span>
                     <span class="relative font-bold text-slate-200">${a.qty}</span>
                 </div>
             `).join('');
 
             document.getElementById('orderbook-bids').innerHTML = tok.bids.map(b => `
-                <div class="relative flex justify-between items-center text-xs px-2.5 py-1.5 rounded-lg overflow-hidden bg-emerald-950/40 border border-emerald-500/20">
-                    <div class="absolute right-0 top-0 bottom-0 bg-emerald-500/25" style="width: ${Math.min(100, b.qty / 2)}%"></div>
-                    <span class="relative font-extrabold text-emerald-400">${b.price.toFixed(2)}</span>
+                <div class="relative flex justify-between items-center text-xs px-2.5 py-1.5 rounded-lg overflow-hidden bg-rose-950/40 border border-rose-500/20">
+                    <div class="absolute right-0 top-0 bottom-0 bg-rose-500/25" style="width: ${Math.min(100, b.qty / 2)}%"></div>
+                    <span class="relative font-extrabold text-rose-400">${b.price.toFixed(2)}</span>
                     <span class="relative font-bold text-slate-200">${b.qty}</span>
                 </div>
             `).join('');
@@ -1646,7 +1698,7 @@ contract ParametricClimateInsurance {
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">下單簽署身份：</span><span class="font-extrabold text-slate-900">${traderName}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">交易代幣標的：</span><span class="font-bold text-slate-900">${tok.symbol}（${tok.name}）</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">委託方向與數量：</span><span class="font-bold ${isBuy ? 'text-emerald-700' : 'text-rose-700'}">${isBuy ? '買入' : '賣出'} ${qty} 單位 @ ${price.toFixed(2)} USDC</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">委託方向與數量：</span><span class="font-bold ${isBuy ? 'text-rose-600' : 'text-emerald-700'}">${isBuy ? '買入' : '賣出'} ${qty} 單位 @ ${price.toFixed(2)} USDC</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">平臺結算手續費：</span><span class="font-bold text-slate-600">${feeUsdc.toFixed(2)} USDC</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="text-slate-600 font-bold">預估交割總額：</span><span class="text-sm font-black text-slate-900">${totalUsdc.toFixed(2)} USDC</span></div>
                 `,
