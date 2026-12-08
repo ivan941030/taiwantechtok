@@ -58,13 +58,6 @@
             stroke-dasharray: 6 6;
             animation: dashFlow 0.8s linear infinite;
         }
-        .topo-node {
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-        .topo-node:hover {
-            opacity: 0.9;
-        }
         .smooth-oracle-slider {
             -webkit-appearance: none;
             appearance: none;
@@ -1435,54 +1428,6 @@ contract ParametricClimateInsurance {
                     : `<span class="inline-block px-2 py-0.5 rounded-md font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${t.change24h.toFixed(2)}%</span>`;
 
                 return `
-                    <div onclick="selectExchangeToken('${t.symbol}', true)" class="cursor-pointer dark-glass-card hover:border-teal-400/70 rounded-2xl p-4 shadow-lg transition flex items-center justify-between gap-3">
-                        <div class="space-y-1 min-w-0">
-                            <div class="flex items-center space-x-2">
-                                <span class="text-sm font-black text-white">${t.symbol}</span>
-                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${badgeCls}">${isPos ? '+' : ''}${t.change24h.toFixed(2)}%</span>
-                            </div>
-                            <div class="text-[11px] text-slate-400 truncate">${t.name}</div>
-                            <div class="text-lg font-black text-white pt-0.5">${t.lastPrice.toFixed(2)} <span class="text-[11px] font-bold text-slate-400">USDC</span></div>
-                        </div>
-                        <div class="w-24 h-12 shrink-0">
-                            ${buildSparklineSvg(t.sparkline, isPos, 96, 48, true)}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderMarketTable() {
-            const tbody = document.getElementById('market-ticker-tbody');
-            if (!tbody) return;
-            const ex = appState.exchange;
-            const keyword = (document.getElementById('market-search-input')?.value || '').trim().toLowerCase();
-
-            const filtered = Object.values(ex.tokens).filter(t => {
-                if (ex.categoryFilter === 'compute' && t.category !== 'compute') return false;
-                if (ex.categoryFilter === 'insurance' && t.category !== 'insurance') return false;
-                if (ex.categoryFilter === 'fav' && !ex.favorites.includes(t.symbol)) return false;
-                if (keyword) {
-                    const hay = `${t.symbol} ${t.name} ${t.issuer}`.toLowerCase();
-                    if (!hay.includes(keyword)) return false;
-                }
-                return true;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">找不到符合條件的代幣行情標的</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(t => {
-                const isSelected = t.symbol === ex.selectedToken;
-                const isFav = ex.favorites.includes(t.symbol);
-                const isPos = t.change24h >= 0;
-                const changeBadge = isPos
-                    ? `<span class="inline-block px-2 py-0.5 rounded-md font-extrabold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">+${t.change24h.toFixed(2)}%</span>`
-                    : `<span class="inline-block px-2 py-0.5 rounded-md font-extrabold bg-rose-500/15 text-rose-400 border border-rose-500/30">${t.change24h.toFixed(2)}%</span>`;
-
-                return `
                     <tr onclick="selectExchangeToken('${t.symbol}', false)" class="cursor-pointer transition ${isSelected ? 'bg-teal-950/40' : 'hover:bg-slate-800/50'}">
                         <td class="py-3.5 px-3">
                             <div class="flex items-center space-x-2.5">
@@ -1585,7 +1530,7 @@ contract ParametricClimateInsurance {
         function renderExchangeAll() {
             const ex = appState.exchange;
             const tok = ex.tokens[ex.selectedToken];
-            const ent = getCurrentEnterprise();
+            const ent = appState.currentUser;
             const isPos = tok.change24h >= 0;
 
             renderMarketHighlightCards();
@@ -1887,10 +1832,6 @@ contract TechTokAtomicSwap {
                 return { short: '投資人', full: '全球永續氣候保險投資人', cls: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' };
             }
             return { short: '買方', full: '新創 / 中小企業算力買方', cls: 'bg-blue-500/20 text-blue-300 border border-blue-500/30' };
-        }
-
-        function getCurrentEnterprise() {
-            return appState.currentUser;
         }
 
         function showToast(title, message, type = 'success') {
