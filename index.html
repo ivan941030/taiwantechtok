@@ -523,26 +523,29 @@
                         <label class="block text-xs font-bold text-slate-300 mb-1">GPU 節點硬體規格</label>
                         <input type="text" id="sell-comp-spec" value="NVIDIA H200 141GB 算力節點" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">計價與上架單位模式</label>
-                        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                            <button type="button" id="sell-mode-qty" onclick="setSellerMintMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition">按「量」計價 (GPU 片數)</button>
-                            <button type="button" id="sell-mode-time" onclick="setSellerMintMode('time')" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 transition">按「時間」計價 (小時數)</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-3 gap-2.5">
                         <div>
-                            <label id="sell-price-label" class="block text-xs font-bold text-slate-300 mb-1">每片 GPU 單價 (USDC)</label>
-                            <input type="number" id="sell-comp-price" value="120" min="1" step="0.5" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">單價 (USDC / GPU-時)</label>
+                            <input type="number" id="sell-comp-price" value="30" min="1" step="0.5" oninput="updateSellerMintPreview()" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                         </div>
                         <div>
-                            <label id="sell-qty-label" class="block text-xs font-bold text-slate-300 mb-1">上架算力規模 (GPU 片數)</label>
-                            <input type="number" id="sell-comp-qty" value="20" min="1" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">算力「量」(GPU 片數)</label>
+                            <input type="number" id="sell-comp-qty" value="20" min="1" oninput="updateSellerMintPreview()" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">使用「時間」(小時數)</label>
+                            <input type="number" id="sell-comp-hours" value="24" min="1" oninput="updateSellerMintPreview()" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                         </div>
                     </div>
-                    <div class="dark-sub-panel p-3 rounded-xl text-xs flex justify-between">
-                        <span class="text-slate-400">代幣化建置與預言機串接費：</span>
-                        <span class="font-extrabold text-amber-400">500 USDC</span>
+                    <div class="dark-sub-panel p-3 rounded-xl text-xs space-y-1">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">鑄造總算力規模 (量 × 時間)：</span>
+                            <span id="sell-mint-total-units" class="font-extrabold text-teal-300">20 片 × 24 小時 = 480 GPU-小時</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">代幣化建置與預言機串接費：</span>
+                            <span class="font-extrabold text-amber-400">500 USDC</span>
+                        </div>
                     </div>
                     <button type="submit" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-3 rounded-xl text-xs shadow transition">
                         鑄造算力憑證並上架市場
@@ -1040,15 +1043,14 @@
             computeListings: [
                 {
                     id: 'comp-h100',
-                    tag: '按量／按時雙模式',
+                    tag: '量 × 時間雙維調度',
                     spec: 'NVIDIA H100 80GB 叢集',
                     provider: '台科晶圓製造 (大型科技供給方)',
-                    unitMode: 'qty', // 'qty' (GPU 片數) | 'time' (小時數)
-                    priceByQty: 120.0,
-                    priceByTime: 25.0,
+                    unitPricePerGpuHour: 25.0,
                     availableQty: 80,
-                    availableTime: 400,
-                    defaultAmount: 10,
+                    availableHours: 72,
+                    defaultQty: 4,
+                    defaultHours: 10,
                     addonRate: 2.5
                 },
                 {
@@ -1056,12 +1058,11 @@
                     tag: '高密度訓練節點',
                     spec: 'NVIDIA B200 液冷旗艦節點',
                     provider: '廣達雲端 AI 資料中心',
-                    unitMode: 'time',
-                    priceByQty: 180.0,
-                    priceByTime: 38.0,
+                    unitPricePerGpuHour: 38.0,
                     availableQty: 50,
-                    availableTime: 250,
-                    defaultAmount: 16,
+                    availableHours: 48,
+                    defaultQty: 2,
+                    defaultHours: 8,
                     addonRate: 3.0
                 },
                 {
@@ -1069,16 +1070,14 @@
                     tag: '推論服務彈性池',
                     spec: 'NVIDIA A100 40GB 推論節點',
                     provider: '聯華微電子算力部',
-                    unitMode: 'qty',
-                    priceByQty: 65.0,
-                    priceByTime: 14.5,
+                    unitPricePerGpuHour: 14.5,
                     availableQty: 120,
-                    availableTime: 600,
-                    defaultAmount: 15,
+                    availableHours: 96,
+                    defaultQty: 8,
+                    defaultHours: 12,
                     addonRate: 1.5
                 }
             ],
-            sellerMintMode: 'qty',
             activePolicies: [
                 {
                     id: 'POL-2026-01',
@@ -2146,47 +2145,59 @@ contract TechTokAtomicSwap {
             const nameEl = document.getElementById('ent-display-name');
             if (nameEl) nameEl.textContent = u.name;
 
-            // 渲染買方算力專案卡片（支援切換「按量交易 (GPU 片數)」或「按時間交易 (小時數)」）
+            // 依企業角色切換買方採購區與賣方鑄造上架區
+            const buyerSec = document.getElementById('compute-buyer-section');
+            const sellerSec = document.getElementById('compute-seller-section');
+            if (buyerSec && sellerSec) {
+                const isSeller = u.role === 'seller';
+                buyerSec.classList.toggle('hidden', isSeller);
+                sellerSec.classList.toggle('hidden', !isSeller);
+            }
+
+            // 渲染買方算力專案卡片（同時填寫「算力量 (GPU 片數)」與「使用時間 (小時數)」）
             const gridEl = document.getElementById('compute-listings-grid');
             if (!gridEl) return;
             gridEl.innerHTML = appState.computeListings.map((item, idx) => {
-                const isQty = item.unitMode === 'qty';
-                const unitPrice = isQty ? item.priceByQty : item.priceByTime;
-                const availCount = isQty ? item.availableQty : item.availableTime;
-                const unitSuffix = isQty ? '片 GPU' : '小時';
-                const initAddon = Math.round(item.defaultAmount * item.addonRate);
-                const initTotal = Math.round((unitPrice * item.defaultAmount + initAddon) * 100) / 100;
+                const totalUnits = item.defaultQty * item.defaultHours;
+                const initAddon = Math.round(totalUnits * item.addonRate);
+                const initTotal = Math.round((item.unitPricePerGpuHour * totalUnits + initAddon) * 100) / 100;
                 return `
                     <div class="dark-glass-card rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between space-y-4">
                         <div class="space-y-2">
                             <div class="flex justify-between items-center text-[11px]">
                                 <span class="font-extrabold px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">${item.tag}</span>
-                                <span id="avail-label-${idx}" class="text-slate-400 font-bold">可調度 ${availCount} ${unitSuffix}</span>
+                                <span class="text-slate-400 font-bold">可用 ${item.availableQty} 片 / 單次上限 ${item.availableHours}h</span>
                             </div>
                             <h4 class="text-base font-black text-white">${item.spec}</h4>
                             <p class="text-[11px] text-slate-400">供給方：${item.provider}</p>
-                            <div id="price-display-${idx}" class="text-2xl font-black text-teal-400 pt-1">${unitPrice.toFixed(1)} <span class="text-xs font-bold text-slate-400">USDC / ${unitSuffix}</span></div>
+                            <div class="text-2xl font-black text-teal-400 pt-1">${item.unitPricePerGpuHour.toFixed(1)} <span class="text-xs font-bold text-slate-400">USDC / 片・小時</span></div>
                         </div>
 
                         <div class="space-y-3">
-                            <!-- 獨立計價單位切換：按「量」(GPU 片數) 或按「時間」(小時數) -->
-                            <div class="dark-sub-panel p-2.5 rounded-xl space-y-2">
-                                <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
-                                    <button type="button" id="card-mode-qty-${idx}" onclick="setComputeCardMode(${idx}, 'qty')" class="py-1 rounded text-[11px] font-extrabold ${isQty ? 'bg-teal-600 text-white' : 'text-slate-400'} transition">按「量」(GPU 片數)</button>
-                                    <button type="button" id="card-mode-time-${idx}" onclick="setComputeCardMode(${idx}, 'time')" class="py-1 rounded text-[11px] font-extrabold ${!isQty ? 'bg-teal-600 text-white' : 'text-slate-400'} transition">按「時間」(小時數)</button>
+                            <!-- 同時填寫「量 (GPU 片數)」與「時間 (小時數)」 -->
+                            <div class="dark-sub-panel p-3 rounded-xl space-y-2">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-300 mb-1">算力「量」(GPU 片數)</label>
+                                        <input type="number" id="buy-qty-${idx}" value="${item.defaultQty}" min="1" max="${item.availableQty}" oninput="updateComputePackBtn(${idx})" class="w-full rounded-lg dark-input px-2.5 py-1.5 text-xs font-black">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-300 mb-1">使用「時間」(小時數)</label>
+                                        <input type="number" id="buy-hours-${idx}" value="${item.defaultHours}" min="1" max="${item.availableHours}" oninput="updateComputePackBtn(${idx})" class="w-full rounded-lg dark-input px-2.5 py-1.5 text-xs font-black">
+                                    </div>
                                 </div>
-                                <div>
-                                    <label id="buy-amount-label-${idx}" class="block text-[10px] font-bold text-slate-400 mb-0.5">${isQty ? '購買算力數量 (GPU 片數)' : '租用算力時長 (小時數)'}</label>
-                                    <input type="number" id="buy-amount-${idx}" value="${item.defaultAmount}" min="1" max="500" oninput="updateComputePackBtn(${idx})" class="w-full rounded-lg dark-input px-2.5 py-1.5 text-xs font-black">
+                                <div class="flex justify-between items-center text-[11px] pt-1 border-t border-slate-700/70">
+                                    <span class="text-slate-400">合計總算力額度：</span>
+                                    <span id="total-gpu-hours-${idx}" class="font-extrabold text-teal-300">${item.defaultQty} 片 × ${item.defaultHours} 小時 = ${totalUnits} GPU-小時</span>
                                 </div>
                             </div>
 
                             <label class="cursor-pointer flex items-start space-x-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
                                 <input type="checkbox" id="addon-chk-${idx}" checked onchange="updateComputePackBtn(${idx})" class="mt-0.5 accent-teal-500">
-                                <span id="addon-text-${idx}">加購算力營運中斷 & 高溫跳電附加險（+${initAddon} USDC，享 ${(item.defaultAmount * 300).toLocaleString()} USDC 停機理賠保障）</span>
+                                <span id="addon-text-${idx}">加購算力營運中斷 & 高溫跳電附加險（+${initAddon} USDC，享 ${(totalUnits * 300).toLocaleString()} USDC 停機理賠保障）</span>
                             </label>
                             <button type="button" id="buy-pack-btn-${idx}" onclick="buyComputePack(${idx})" class="w-full bg-slate-950 hover:bg-teal-600 text-white border border-slate-700 hover:border-teal-400 font-extrabold py-2.5 rounded-xl text-xs transition">
-                                採購 ${item.defaultAmount} ${unitSuffix} (${initTotal} USDC)
+                                採購 ${item.defaultQty} 片 × ${item.defaultHours} 小時 (${initTotal} USDC)
                             </button>
                         </div>
                     </div>
@@ -2203,52 +2214,48 @@ contract TechTokAtomicSwap {
                             <div class="text-slate-400 text-[11px] mt-0.5">供給方：${item.provider}</div>
                         </div>
                         <div class="text-right space-y-0.5">
-                            <div class="font-black text-teal-300">按量：${item.priceByQty.toFixed(1)} USDC/片（庫存 ${item.availableQty} 片）</div>
-                            <div class="font-bold text-amber-300">按時：${item.priceByTime.toFixed(1)} USDC/小時（庫存 ${item.availableTime} 小時）</div>
+                            <div class="font-black text-teal-300">${item.unitPricePerGpuHour.toFixed(1)} USDC / 片・小時</div>
+                            <div class="font-bold text-amber-300">可釋出量：${item.availableQty} 片 ｜ 單次最長：${item.availableHours} 小時</div>
                         </div>
                     </div>
                 `).join('');
             }
 
+            updateSellerMintPreview();
             evaluateInsuranceRisk();
             renderActivePolicies();
         }
 
-        function setComputeCardMode(idx, mode) {
-            appState.computeListings[idx].unitMode = mode;
-            refreshEnterpriseUI();
-        }
-
         function updateComputePackBtn(idx) {
             const item = appState.computeListings[idx];
-            const isQty = item.unitMode === 'qty';
-            const unitPrice = isQty ? item.priceByQty : item.priceByTime;
-            const unitSuffix = isQty ? '片 GPU' : '小時';
-            const amount = Math.max(1, parseInt(document.getElementById(`buy-amount-${idx}`)?.value, 10) || 1);
+            const qty = Math.max(1, parseInt(document.getElementById(`buy-qty-${idx}`)?.value, 10) || 1);
+            const hours = Math.max(1, parseInt(document.getElementById(`buy-hours-${idx}`)?.value, 10) || 1);
+            const totalUnits = qty * hours;
             const checked = document.getElementById(`addon-chk-${idx}`)?.checked;
-            const addonCost = Math.round(amount * item.addonRate);
-            const totalCost = Math.round((unitPrice * amount + (checked ? addonCost : 0)) * 100) / 100;
+            const addonCost = Math.round(totalUnits * item.addonRate);
+            const totalCost = Math.round((item.unitPricePerGpuHour * totalUnits + (checked ? addonCost : 0)) * 100) / 100;
+
+            const summaryText = document.getElementById(`total-gpu-hours-${idx}`);
+            if (summaryText) summaryText.textContent = `${qty} 片 × ${hours} 小時 = ${totalUnits} GPU-小時`;
 
             const addonText = document.getElementById(`addon-text-${idx}`);
-            if (addonText) addonText.textContent = `加購算力營運中斷 & 高溫跳電附加險（+${addonCost} USDC，享 ${(amount * 300).toLocaleString()} USDC 停機理賠保障）`;
+            if (addonText) addonText.textContent = `加購算力營運中斷 & 高溫跳電附加險（+${addonCost} USDC，享 ${(totalUnits * 300).toLocaleString()} USDC 停機理賠保障）`;
 
             const btn = document.getElementById(`buy-pack-btn-${idx}`);
-            if (btn) btn.textContent = `採購 ${amount} ${unitSuffix} (${totalCost} USDC)`;
+            if (btn) btn.textContent = `採購 ${qty} 片 × ${hours} 小時 (${totalCost} USDC)`;
         }
 
         function buyComputePack(idx) {
             const item = appState.computeListings[idx];
             const u = appState.currentUser;
-            const isQty = item.unitMode === 'qty';
-            const unitPrice = isQty ? item.priceByQty : item.priceByTime;
-            const unitSuffix = isQty ? '片 GPU' : '小時';
-            const modeTitle = isQty ? '按「量」交易（GPU 算力片數）' : '按「時間」交易（連續小時數）';
-            const amount = Math.max(1, parseInt(document.getElementById(`buy-amount-${idx}`)?.value, 10) || 1);
+            const qty = Math.max(1, parseInt(document.getElementById(`buy-qty-${idx}`)?.value, 10) || 1);
+            const hours = Math.max(1, parseInt(document.getElementById(`buy-hours-${idx}`)?.value, 10) || 1);
+            const totalUnits = qty * hours;
             const withAddon = document.getElementById(`addon-chk-${idx}`)?.checked;
-            const baseCost = Math.round(unitPrice * amount * 100) / 100;
-            const addonCost = withAddon ? Math.round(amount * item.addonRate) : 0;
+            const baseCost = Math.round(item.unitPricePerGpuHour * totalUnits * 100) / 100;
+            const addonCost = withAddon ? Math.round(totalUnits * item.addonRate) : 0;
             const totalCost = Math.round((baseCost + addonCost) * 100) / 100;
-            const riderCoverage = amount * 300;
+            const riderCoverage = totalUnits * 300;
 
             openConfirmModal({
                 title: `確認採購 ${item.spec}`,
@@ -2256,24 +2263,21 @@ contract TechTokAtomicSwap {
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">採購企業：</span><span class="font-extrabold text-slate-900">${u.name}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">算力規格：</span><span class="font-bold text-slate-900">${item.spec}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">計價單位模式：</span><span class="font-bold text-indigo-700">${modeTitle}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">採購數量與單價：</span><span class="font-extrabold text-teal-700">${amount} ${unitSuffix} × ${unitPrice.toFixed(1)} USDC</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">採購算力「量」：</span><span class="font-extrabold text-indigo-700">${qty} 片 GPU</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">租用使用「時間」：</span><span class="font-extrabold text-indigo-700">${hours} 小時</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">合計總算力與單價：</span><span class="font-extrabold text-teal-700">${totalUnits} GPU-小時 × ${item.unitPricePerGpuHour.toFixed(1)} USDC</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">算力基本費用：</span><span class="font-bold text-slate-700">${baseCost} USDC</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">高溫跳電附加險：</span><span class="font-bold text-amber-700">${withAddon ? `+${addonCost} USDC (含 ${riderCoverage.toLocaleString()} USDC 理賠保障)` : '未加購'}</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="font-bold text-slate-700">應付總金額：</span><span class="text-sm font-black text-slate-900">${totalCost} USDC</span></div>
                 `,
                 onConfirm: () => {
                     if (u.usdc < totalCost) {
-                        showToast('USDC 餘額不足', '請切換至其他企業帳戶或調整採購數量。', 'warning');
+                        showToast('USDC 餘額不足', '請切換至其他企業帳戶或調整採購數量與時長。', 'warning');
                         return;
                     }
                     u.usdc = Math.round((u.usdc - totalCost) * 100) / 100;
-                    u.computeHold += amount;
-                    if (isQty) {
-                        item.availableQty = Math.max(0, item.availableQty - amount);
-                    } else {
-                        item.availableTime = Math.max(0, item.availableTime - amount);
-                    }
+                    u.computeHold += totalUnits;
+                    item.availableQty = Math.max(0, item.availableQty - qty);
 
                     if (withAddon) {
                         appState.activePolicies.unshift({
@@ -2292,8 +2296,8 @@ contract TechTokAtomicSwap {
                         time: '剛剛',
                         symbol: 'GPU-H100',
                         parties: `${item.provider.split(' ')[0]} ➔ ${u.name}`,
-                        price: `${unitPrice.toFixed(2)} USDC`,
-                        qty: `${amount} ${unitSuffix}`
+                        price: `${item.unitPricePerGpuHour.toFixed(2)} USDC`,
+                        qty: `${qty} 片 × ${hours} 小時 (${totalUnits} GPU-時)`
                     });
 
                     syncGlobalIdentityUI();
@@ -2301,15 +2305,16 @@ contract TechTokAtomicSwap {
                         title: `B2B 算力資源採購智能合約 (${item.spec})`,
                         type: 'ComputeLeaseEscrow.sol',
                         actor: u.name,
-                        summary: `${modeTitle}：採購 ${amount} ${unitSuffix} ｜ 總額 ${totalCost} USDC`,
+                        summary: `採購 ${qty} 片 GPU × ${hours} 小時（共 ${totalUnits} GPU-小時）｜ 總額 ${totalCost} USDC`,
                         code: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract ComputeLeaseEscrow {
     string  public lessee = "${u.name}";
     string  public gpuSpec = "${item.spec}";
-    string  public billingUnit = "${isQty ? 'BY_GPU_QUANTITY' : 'BY_DURATION_HOURS'}";
-    uint256 public purchasedUnits = ${amount};
+    uint256 public gpuQuantity = ${qty};
+    uint256 public durationHours = ${hours};
+    uint256 public totalGpuHours = ${totalUnits};
     bool    public powerOutageRider = ${withAddon};
     uint256 public totalPaidUSDC = ${Math.round(totalCost * 100)} * 1e4;
 }`
@@ -2318,18 +2323,13 @@ contract ComputeLeaseEscrow {
             });
         }
 
-        function setSellerMintMode(mode) {
-            appState.sellerMintMode = mode;
-            const isQty = mode === 'qty';
-            document.getElementById('sell-mode-qty').className = isQty
-                ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
-                : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
-            document.getElementById('sell-mode-time').className = !isQty
-                ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
-                : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
-            document.getElementById('sell-price-label').textContent = isQty ? '每片 GPU 單價 (USDC)' : '每小時算力單價 (USDC)';
-            document.getElementById('sell-qty-label').textContent = isQty ? '上架算力規模 (GPU 片數)' : '上架算力時長 (小時數)';
-            document.getElementById('sell-comp-price').value = isQty ? 120 : 25;
+        function updateSellerMintPreview() {
+            const qty = Math.max(1, parseInt(document.getElementById('sell-comp-qty')?.value, 10) || 1);
+            const hours = Math.max(1, parseInt(document.getElementById('sell-comp-hours')?.value, 10) || 1);
+            const previewEl = document.getElementById('sell-mint-total-units');
+            if (previewEl) {
+                previewEl.textContent = `${qty} 片 × ${hours} 小時 = ${qty * hours} GPU-小時`;
+            }
         }
 
         function listNewCompute(e) {
@@ -2338,8 +2338,8 @@ contract ComputeLeaseEscrow {
             const spec = document.getElementById('sell-comp-spec').value.trim();
             const price = parseFloat(document.getElementById('sell-comp-price').value);
             const qty = Math.max(1, parseInt(document.getElementById('sell-comp-qty').value, 10) || 1);
-            const isQty = appState.sellerMintMode === 'qty';
-            const unitSuffix = isQty ? '片 GPU' : '小時';
+            const hours = Math.max(1, parseInt(document.getElementById('sell-comp-hours').value, 10) || 1);
+            const totalGpuHours = qty * hours;
             const setupFee = 500;
 
             openConfirmModal({
@@ -2348,8 +2348,9 @@ contract ComputeLeaseEscrow {
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">供給企業：</span><span class="font-extrabold text-slate-900">${u.name}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">算力節點規格：</span><span class="font-bold text-slate-900">${spec}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">計價單位模式：</span><span class="font-bold text-indigo-700">${isQty ? '按「量」計價 (GPU 片數)' : '按「時間」計價 (小時數)'}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">上架數量與單價：</span><span class="font-bold text-teal-700">${qty} ${unitSuffix} × ${price.toFixed(1)} USDC</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">釋出算力「量」：</span><span class="font-bold text-indigo-700">${qty} 片 GPU</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">開放使用「時間」：</span><span class="font-bold text-indigo-700">${hours} 小時</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">總規模與單價：</span><span class="font-bold text-teal-700">${totalGpuHours} GPU-小時 × ${price.toFixed(1)} USDC</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="font-bold text-slate-700">代幣化建置費：</span><span class="text-sm font-black text-slate-900">${setupFee} USDC</span></div>
                 `,
                 onConfirm: () => {
@@ -2359,12 +2360,11 @@ contract ComputeLeaseEscrow {
                         tag: '大廠直供算力包',
                         spec,
                         provider: u.name,
-                        unitMode: appState.sellerMintMode,
-                        priceByQty: isQty ? price : price * 4.5,
-                        priceByTime: isQty ? Math.round((price / 4.5) * 10) / 10 : price,
-                        availableQty: isQty ? qty : Math.max(10, Math.round(qty / 4)),
-                        availableTime: isQty ? qty * 4 : qty,
-                        defaultAmount: Math.min(10, qty),
+                        unitPricePerGpuHour: price,
+                        availableQty: qty,
+                        availableHours: hours,
+                        defaultQty: Math.min(4, qty),
+                        defaultHours: Math.min(8, hours),
                         addonRate: 2.0
                     });
                     syncGlobalIdentityUI();
@@ -2372,15 +2372,16 @@ contract ComputeLeaseEscrow {
                         title: `算力資產代幣化鑄造合約 (${spec})`,
                         type: 'ComputeAssetTokenizer.sol',
                         actor: u.name,
-                        summary: `上架 ${qty} ${unitSuffix}（單價 ${price} USDC / ${unitSuffix}）｜ 建置費 ${setupFee} USDC`,
+                        summary: `上架 ${qty} 片 GPU × ${hours} 小時（共 ${totalGpuHours} GPU-小時）｜ 建置費 ${setupFee} USDC`,
                         code: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract ComputeAssetTokenizer {
     string  public issuer = "${u.name}";
     string  public hardwareSpec = "${spec}";
-    string  public billingUnit = "${isQty ? 'BY_GPU_QUANTITY' : 'BY_DURATION_HOURS'}";
-    uint256 public mintedSupplyUnits = ${qty};
+    uint256 public gpuQuantity = ${qty};
+    uint256 public durationHours = ${hours};
+    uint256 public mintedTotalGpuHours = ${totalGpuHours};
     uint256 public setupFeePaidUSDC = ${setupFee} * 1e6;
 }`
                     });
