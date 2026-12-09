@@ -523,14 +523,21 @@
                         <label class="block text-xs font-bold text-slate-300 mb-1">GPU 節點硬體規格</label>
                         <input type="text" id="sell-comp-spec" value="NVIDIA H200 141GB 算力節點" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                     </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">計價與上架單位模式</label>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                            <button type="button" id="sell-mode-qty" onclick="setSellerMintMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition">按「量」計價 (GPU 片數)</button>
+                            <button type="button" id="sell-mode-time" onclick="setSellerMintMode('time')" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 transition">按「時間」計價 (小時數)</button>
+                        </div>
+                    </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">每 GPU 小時單價 (USDC)</label>
-                            <input type="number" id="sell-comp-price" value="32" min="1" step="0.5" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
+                            <label id="sell-price-label" class="block text-xs font-bold text-slate-300 mb-1">每片 GPU 單價 (USDC)</label>
+                            <input type="number" id="sell-comp-price" value="120" min="1" step="0.5" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">釋出總單位數</label>
-                            <input type="number" id="sell-comp-qty" value="200" min="10" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
+                            <label id="sell-qty-label" class="block text-xs font-bold text-slate-300 mb-1">上架算力規模 (GPU 片數)</label>
+                            <input type="number" id="sell-comp-qty" value="20" min="1" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                         </div>
                     </div>
                     <div class="dark-sub-panel p-3 rounded-xl text-xs flex justify-between">
@@ -573,127 +580,109 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">投保廠區 / 資料中心位置</label>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">承保科學園區</label>
                             <select id="ins-zone" class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
-                                <option value="新竹科學園區">新竹科學園區</option>
-                                <option value="南部科學園區">南部科學園區</option>
-                                <option value="中部科學園區">中部科學園區</option>
-                                <option value="新北林口算力園區">新北林口算力園區</option>
+                                <option value="新竹科學園區">新竹科學園區 (Hsinchu)</option>
+                                <option value="南部科學園區">南部科學園區 (Tainan)</option>
+                                <option value="中部科學園區">中部科學園區 (Taichung)</option>
+                                <option value="新北林口算力園區">新北林口算力園區 (Linkou)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">氣候 / 營運中斷參數險種</label>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">參數氣象／停電險種</label>
                             <select id="ins-hazard" onchange="evaluateInsuranceRisk()" class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
                                 <option value="typhoon">強颱侵襲陣風保險</option>
                                 <option value="drought">枯水期水冷限水保險</option>
                                 <option value="heatwave">極端高溫與電網降載保險</option>
-                                <option value="earthquake">強震晶圓與機房停機保險</option>
-                                <option value="compute_outage">AI 算力叢集營運中斷險</option>
+                                <option value="earthquake">晶圓廠區地震震度保險</option>
+                                <option value="sla">算力叢集可用率 SLA 保險</option>
                             </select>
                         </div>
                     </div>
 
                     <!-- 無段式絲滑 Oracle 觸發門檻拉桿 -->
-                    <div class="dark-sub-panel p-4 rounded-2xl space-y-2">
+                    <div class="dark-sub-panel p-3.5 rounded-2xl space-y-2">
                         <div class="flex justify-between items-center text-xs">
-                            <span class="font-bold text-slate-300">Oracle 預言機自動理賠觸發門檻（無段微調）：</span>
-                            <span id="ins-threshold-display" class="font-black text-teal-300">陣風 ≥ 42.5 m/s (14 級強颱)</span>
+                            <span class="font-bold text-slate-300">Oracle 預言機理賠觸發門檻（無段式連續微調）：</span>
+                            <span id="ins-threshold-display" class="font-black text-teal-300">中心最大陣風 ≥ 42.0 m/s</span>
                         </div>
-                        <input type="range" id="ins-threshold-slider" min="0" max="100" step="0.1" value="50" oninput="evaluateInsuranceRisk()" class="w-full smooth-oracle-slider">
-                        <div class="flex justify-between text-[10px] text-slate-400 font-bold">
-                            <span>極易觸發（高保費 / 高防護）</span>
-                            <span>標準精算門檻</span>
-                            <span>極端災變觸發（低保費）</span>
+                        <input type="range" id="ins-threshold-slider" min="0" max="100" step="0.1" value="50" oninput="evaluateInsuranceRisk()" class="smooth-oracle-slider w-full">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>極端災害高門檻（保費較低）</span>
+                            <span>中高頻風險門檻（理賠較易觸發）</span>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">期望承保總額度 (USDC)</label>
-                            <input type="number" id="ins-coverage" value="200000" min="10000" step="10000" oninput="evaluateInsuranceRisk()" required class="w-full rounded-xl dark-input px-3 py-2 text-sm font-black">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">投保理賠上限 (USDC)</label>
+                            <input type="number" id="ins-coverage" value="200000" min="50000" step="10000" oninput="evaluateInsuranceRisk()" required class="w-full rounded-xl dark-input px-3 py-2 text-xs font-black">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">保障期間</label>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">保障期間 (季數)</label>
                             <select id="ins-duration" onchange="evaluateInsuranceRisk()" class="w-full rounded-xl dark-input px-3 py-2 text-xs font-bold">
-                                <option value="1">1 個季度 (90 天)</option>
-                                <option value="2" selected>2 個季度 (180 天)</option>
-                                <option value="4">1 全年 (365 天)</option>
+                                <option value="1">1 季度 (3 個月)</option>
+                                <option value="2" selected>2 季度 (6 個月)</option>
+                                <option value="4">4 季度 (1 年期)</option>
                             </select>
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-3 rounded-xl text-sm shadow transition">
-                        鑄造永續氣候保單代幣並上鏈
+                    <button type="submit" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-extrabold py-3 rounded-xl text-xs shadow transition">
+                        簽署參數氣候保單並鑄造代幣
                     </button>
                 </form>
 
-                <!-- 右側：即時精算風險與財務費用評估看板（含代幣化建置費） -->
+                <!-- 右側：即時精算與代幣化建置費試算看板 -->
                 <div class="lg:col-span-5 dark-glass-card rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
                     <div class="space-y-3">
-                        <span class="text-xs font-extrabold text-teal-400 uppercase">Actuarial & Tokenization Fee Breakdown</span>
-                        <h3 class="text-lg font-black text-white">智能合約保費與代幣化建置費試算</h3>
+                        <div>
+                            <span class="text-xs font-extrabold text-teal-400 uppercase">Real-Time Actuarial Engine</span>
+                            <h3 class="text-lg font-black text-white">保費精算與代幣化建置費明細</h3>
+                        </div>
 
-                        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
+                        <div class="dark-sub-panel p-3.5 rounded-2xl space-y-2 text-xs">
                             <div class="flex justify-between">
                                 <span class="text-slate-400">預估年化觸發機率：</span>
-                                <span id="eval-prob" class="font-black text-amber-400">8.50%</span>
+                                <span id="eval-prob" class="font-extrabold text-amber-300">10.50%</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">算力負載連動加權係數：</span>
-                                <span id="eval-load-factor" class="font-black text-teal-300">1.03x</span>
+                                <span class="text-slate-400">算力負載高溫加權係數：</span>
+                                <span id="eval-load-factor" class="font-extrabold text-teal-300">1.03x</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">純氣候風險承保保費：</span>
-                                <span id="eval-base-premium" class="font-bold text-white">17,010 USDC</span>
+                                <span class="text-slate-400">精算純保費 (存入承保資金池)：</span>
+                                <span id="eval-base-premium" class="font-bold text-white">12,075 USDC</span>
                             </div>
                             <div class="flex justify-between">
-                                <span class="text-slate-400">代幣化建置費 (合約鑄造與預言機串接)：</span>
-                                <span id="eval-setup-fee" class="font-extrabold text-amber-300">500 USDC</span>
+                                <span class="text-slate-400">代幣化建置費 (智能合約鑄造與預言機)：</span>
+                                <span id="eval-setup-fee" class="font-bold text-amber-400">500 USDC</span>
                             </div>
-                            <div class="pt-2 border-t border-slate-800 flex justify-between items-center">
-                                <span class="font-bold text-slate-200">應付總金額 (保費 + 建置費)：</span>
-                                <span id="eval-total-cost" class="text-lg font-black text-emerald-400">17,510 USDC</span>
+                            <div class="flex justify-between pt-2 border-t border-slate-700">
+                                <span class="font-extrabold text-slate-200">應付投保總金額：</span>
+                                <span id="eval-total-cost" class="text-base font-black text-teal-400">12,575 USDC</span>
                             </div>
                         </div>
 
-                        <!-- 風險收益對比視覺化長條圖 -->
-                        <div class="dark-sub-panel p-4 rounded-2xl space-y-2.5 text-xs">
-                            <div class="font-bold text-slate-300">保費支出 vs. 災變理賠槓桿對比</div>
-                            <div>
-                                <div class="flex justify-between text-[11px] mb-1">
-                                    <span class="text-slate-400">總投保成本</span>
-                                    <span id="bar-cost-label" class="text-amber-300 font-bold">17,510 USDC</span>
-                                </div>
-                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-                                    <div id="bar-cost-fill" class="h-full bg-amber-400 rounded-full transition-all" style="width: 12%"></div>
-                                </div>
+                        <!-- 成本與理賠槓桿視覺化長條圖 -->
+                        <div class="space-y-2 pt-1 text-xs">
+                            <div class="flex justify-between text-[11px] font-bold">
+                                <span class="text-slate-400">保費總成本：<strong id="bar-cost-label" class="text-white">12,575 USDC</strong></span>
+                                <span class="text-slate-400">理賠保障：<strong id="bar-cov-label" class="text-emerald-400">200,000 USDC</strong></span>
                             </div>
-                            <div>
-                                <div class="flex justify-between text-[11px] mb-1">
-                                    <span class="text-slate-400">觸發自動理賠總額</span>
-                                    <span id="bar-cov-label" class="text-emerald-400 font-bold">200,000 USDC</span>
-                                </div>
-                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
-                                    <div id="bar-cov-fill" class="h-full bg-emerald-400 rounded-full transition-all" style="width: 100%"></div>
-                                </div>
+                            <div class="w-full h-3 bg-emerald-500/20 border border-emerald-500/40 rounded-full overflow-hidden">
+                                <div id="bar-cost-fill" class="h-full bg-amber-400 rounded-full transition-all" style="width: 10%"></div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="p-3 rounded-xl bg-teal-950/40 border border-teal-500/30 text-[11px] text-teal-200">
-                        💡 當中央氣象署、水利署或台電電網預言機數據突破設定門檻時，智能合約將於 3 分鐘內自動撥付理賠金至企業帳戶。
                     </div>
                 </div>
             </div>
 
-            <!-- 已生效保單與預言機即時監測控制台 -->
-            <div class="dark-glass-card rounded-2xl p-5 shadow-xl space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-base sm:text-lg font-extrabold text-white">已生效保單監控與 Oracle 預言機理賠模擬台</h3>
-                        <p class="text-xs text-slate-400">可點擊右側按鈕模擬極端氣候事件觸發，測試智能合約全自動理賠撥款。</p>
-                    </div>
-                    <span class="text-xs font-mono text-emerald-400 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-500/30 w-fit">Oracle Feed: ONLINE</span>
+            <!-- 生效中保單與預言機模擬理賠列表 -->
+            <div class="dark-glass-card rounded-2xl p-5 shadow-xl space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base font-extrabold text-white">生效中永續氣候保單與 Oracle 預言機理賠模擬</h3>
+                    <span class="text-xs text-slate-400">點擊按鈕可模擬極端氣候突破門檻之自動撥款</span>
                 </div>
                 <div id="active-policies-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
@@ -701,210 +690,184 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- 視圖 3：投資人專區（全球企業氣候保險資金池認購 + 個人持倉組合） -->
+    <!-- 視圖 3：全球投資人專區（注入 USDC 參與氣候保險資金池賺取 APY） -->
     <!-- ===================================================================== -->
     <main id="view-investor" class="hidden relative z-10 flex-1 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 w-full space-y-6">
-        <div class="dark-glass-card rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="dark-glass-card rounded-3xl p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <span class="text-xs font-extrabold text-indigo-400 uppercase tracking-wider">Global Sustainable Insurance Pools</span>
-                <h2 class="text-xl sm:text-2xl font-black text-white">永續氣候保險資金池與承保憑證認購</h2>
-                <p class="text-xs text-slate-400 mt-0.5">注入 USDC 成為保險資金池流動性提供者（LP），賺取科技企業支付之高年化保費收益。</p>
+                <span class="text-xs font-extrabold text-indigo-400 uppercase tracking-wider">Global ESG & Climate Risk Capital Pool</span>
+                <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">永續氣候保險資金池認購中心</h2>
+                <p class="text-xs text-slate-400 mt-1">操作身份：<strong id="inv-user-name-label" class="text-white">智匯生成式 AI 新創</strong> ・ 注入 USDC 承保科技園區氣候風險，賺取企業保費分潤。</p>
             </div>
-            <div class="bg-slate-950/80 border border-slate-800 px-4 py-2.5 rounded-2xl text-xs">
-                <span class="text-slate-400 block text-[10px]">可用投資餘額 (<span id="inv-user-name-label">智匯生成式 AI 新創</span>)</span>
-                <span id="inv-usdc-balance" class="text-base font-black text-indigo-300">120,000 USDC</span>
+            <div class="bg-slate-950/80 px-4 py-3 rounded-2xl border border-slate-800">
+                <span class="text-[10px] text-slate-400 block">可用投資 USDC 餘額</span>
+                <span id="inv-usdc-balance" class="text-lg font-black text-indigo-300">120,000 USDC</span>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- 左側：開放認購之各企業永續氣候保險資金池 -->
             <div id="investor-pools-list" class="lg:col-span-8 space-y-4"></div>
-
-            <!-- 右側：我的投資組合持倉 -->
-            <div class="lg:col-span-4 dark-glass-card rounded-2xl p-5 shadow-xl space-y-4 h-fit">
-                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                    <h3 class="text-base font-extrabold text-white">我的承保憑證持倉</h3>
-                    <span class="text-xs font-bold text-indigo-300">即時收益計算</span>
-                </div>
-                <div id="investor-portfolio-list" class="space-y-3"></div>
+            <div class="lg:col-span-4 dark-glass-card rounded-2xl p-5 shadow-xl space-y-3 h-fit">
+                <h3 class="text-base font-extrabold text-white">我的承保資金池部位</h3>
+                <div id="investor-portfolio-list" class="space-y-2.5"></div>
             </div>
         </div>
     </main>
 
     <!-- ===================================================================== -->
-    <!-- 視圖 4：交易區（仿 Bit.com 代幣化市場行情列表 + 互動下單與五檔深度終端） -->
+    <!-- 視圖 4：交易區（仿 Bit.com 代幣化市場行情列表 + 五檔深度掛單下單終端） -->
     <!-- ===================================================================== -->
     <main id="view-exchange" class="hidden relative z-10 flex-1 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 w-full space-y-6">
-        <!-- 頂部標題與交易身份模式切換 -->
-        <div class="dark-glass-card rounded-3xl p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <span class="text-xs font-extrabold text-amber-400 uppercase tracking-wider">Tokenized Asset Market</span>
-                <h2 class="text-xl sm:text-2xl font-black text-white">代幣化資產市場行情與交易大廳</h2>
-                <p class="text-xs text-slate-400 mt-0.5">24/7 全天候鏈上結算 ・ 檢視即時報價、24h 漲跌幅與迷你走勢，點擊任一標的進入五檔深度下單。</p>
-            </div>
-            <div class="flex items-center space-x-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700 w-fit">
-                <span class="text-xs font-bold text-slate-400 pl-2">交易模式：</span>
-                <button onclick="setExchangeActor('enterprise')" id="ex-actor-ent" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition">企業模式</button>
-                <button onclick="setExchangeActor('investor')" id="ex-actor-inv" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:bg-slate-800 transition">投資人模式</button>
-            </div>
-        </div>
-
-        <!-- 區塊一：熱門焦點行情卡（仿 Bit.com 頂部三大焦點看板） -->
+        <!-- 頂部焦點行情卡 -->
         <div id="market-highlight-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
 
-        <!-- 區塊二：全市場行情總表（分類標籤 + 搜尋 + 漲跌幅 + 迷你走勢圖 + 快速交易按鈕） -->
+        <!-- 全市場行情列表 -->
         <div class="dark-glass-card rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <!-- 分類頁籤 -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <button onclick="setMarketCategory('all')" id="mkt-tab-all" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition">全部市場</button>
-                    <button onclick="setMarketCategory('compute')" id="mkt-tab-compute" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">⚡ B2B 算力代幣</button>
-                    <button onclick="setMarketCategory('insurance')" id="mkt-tab-insurance" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">🛡️ 永續氣候保險</button>
-                    <button onclick="setMarketCategory('fav')" id="mkt-tab-fav" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">★ 自選關注</button>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" id="mkt-tab-all" onclick="setMarketCategory('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition">全部市場</button>
+                    <button type="button" id="mkt-tab-compute" onclick="setMarketCategory('compute')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">B2B 算力代幣</button>
+                    <button type="button" id="mkt-tab-insurance" onclick="setMarketCategory('insurance')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">永續氣候保險</button>
+                    <button type="button" id="mkt-tab-fav" onclick="setMarketCategory('fav')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 transition">★ 自選關注</button>
                 </div>
-
-                <!-- 搜尋框 -->
-                <div class="relative w-full sm:w-64">
-                    <input type="text" id="market-search-input" oninput="renderMarketTable()" placeholder="搜尋代幣代碼或發行企業..." class="w-full rounded-xl dark-input pl-8 pr-3 py-1.5 text-xs font-semibold">
-                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                <div class="w-full md:w-64">
+                    <input type="text" id="market-search-input" oninput="renderMarketTable()" placeholder="搜尋代幣代碼或發行企業..." class="w-full rounded-xl dark-input px-3.5 py-2 text-xs font-bold">
                 </div>
             </div>
 
-            <!-- 行情數據表格 -->
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="border-b border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                            <th class="py-3 px-3">代幣名稱 / 發行企業</th>
-                            <th class="py-3 px-3 text-right">最新價格 (USDC)</th>
-                            <th class="py-3 px-3 text-right">24h 漲跌幅</th>
-                            <th class="py-3 px-3 text-right hidden sm:table-cell">24h 成交額</th>
-                            <th class="py-3 px-3 text-right hidden md:table-cell">資金池鎖倉 (TVL)</th>
-                            <th class="py-3 px-3 text-center hidden lg:table-cell">7日走勢圖</th>
-                            <th class="py-3 px-3 text-right">操作</th>
+                        <tr class="border-b border-slate-800 text-slate-400">
+                            <th class="py-2.5 px-3">代幣名稱 / 發行企業</th>
+                            <th class="py-2.5 px-3 text-right">最新成交價 (USDC)</th>
+                            <th class="py-2.5 px-3 text-right">24h 漲跌幅</th>
+                            <th class="py-2.5 px-3 text-right hidden sm:table-cell">24h 成交額</th>
+                            <th class="py-2.5 px-3 text-right hidden md:table-cell">總鎖倉量 (TVL)</th>
+                            <th class="py-2.5 px-3 text-center hidden lg:table-cell">7日走勢</th>
+                            <th class="py-2.5 px-3 text-right">操作</th>
                         </tr>
                     </thead>
-                    <tbody id="market-ticker-tbody" class="divide-y divide-slate-800/70 text-xs"></tbody>
+                    <tbody id="market-ticker-tbody" class="divide-y divide-slate-800/80"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 區塊三：選定標的之交易終端（左側走勢與資金池詳情 / 中間五檔掛單簿 / 右側互動下單區） -->
-        <div id="trading-terminal-section" class="space-y-4 pt-1">
-            <!-- 選定標的即時頂部 Ticker 狀態列 -->
-            <div class="dark-glass-card rounded-2xl p-4 sm:p-5 border border-teal-500/40 shadow-xl flex flex-wrap items-center justify-between gap-4">
+        <!-- 互動下單與五檔深度終端 -->
+        <div id="trading-terminal-section" class="dark-glass-card rounded-3xl p-4 sm:p-6 shadow-xl space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                 <div class="flex items-center space-x-3">
-                    <div id="term-symbol-icon" class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center font-black text-teal-300 text-sm">GPU</div>
+                    <div id="term-symbol-icon" class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 font-black text-xs flex items-center justify-center">H100</div>
                     <div>
                         <div class="flex items-center space-x-2">
-                            <h3 id="pool-detail-title" class="text-base sm:text-lg font-black text-white">GPU-H100 / USDC</h3>
-                            <span id="pool-detail-badge" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-teal-500/20 text-teal-300 border border-teal-500/30">B2B 算力代幣</span>
+                            <h3 id="pool-detail-title" class="text-lg font-black text-white">GPU-H100 / USDC</h3>
+                            <span id="pool-detail-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300">B2B 算力代幣</span>
                         </div>
-                        <div class="text-xs text-slate-400 mt-0.5">發行企業：<span id="pool-detail-issuer" class="text-slate-200 font-bold">台科晶圓製造</span> ・ <span id="pool-detail-contract" class="font-mono text-teal-300">合約：0x89F2...41B9</span></div>
+                        <span id="pool-detail-contract" class="text-[11px] font-mono text-slate-400">合約：0x89F2...41B9</span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 text-xs">
+                <div class="flex items-center space-x-4">
                     <div>
-                        <span class="text-slate-400 block text-[10px]">最新成交價</span>
-                        <span id="term-header-price" class="text-sm sm:text-base font-black text-white">25.00 USDC</span>
+                        <span class="text-[10px] text-slate-400 block">最新成交價</span>
+                        <span id="term-header-price" class="text-base font-black text-white">25.00 USDC</span>
                     </div>
                     <div>
-                        <span class="text-slate-400 block text-[10px]">24h 漲跌幅</span>
+                        <span class="text-[10px] text-slate-400 block">24h 漲跌幅</span>
                         <span id="term-header-change" class="text-sm font-black text-rose-400">+4.82%</span>
                     </div>
-                    <div>
-                        <span class="text-slate-400 block text-[10px]">總鎖倉資金 (TVL)</span>
-                        <span id="pool-detail-tvl" class="text-sm font-black text-teal-300">1,250,000 USDC</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block text-[10px]">預言機 / 履約條件</span>
-                        <span id="pool-detail-oracle" class="text-xs font-bold text-slate-200">72 小時內自動交付</span>
+                    <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                        <button type="button" id="ex-actor-ent" onclick="setExchangeActor('enterprise')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition">企業交易</button>
+                        <button type="button" id="ex-actor-inv" onclick="setExchangeActor('investor')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-300 hover:bg-slate-800 transition">投資人交易</button>
                     </div>
                 </div>
             </div>
 
-            <!-- 三欄交易終端主體：左側即時走勢圖 / 中間五檔掛單簿 / 右側互動下單區 -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- 左側：即時 K 線/分時走勢面積圖與合約資訊 -->
-                <div class="lg:col-span-5 dark-glass-card rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between space-y-4">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <span class="text-xs font-extrabold text-white block">24H 即時分時走勢圖</span>
-                            <span id="pool-detail-holders" class="text-[11px] text-slate-400">24 家認證科技企業參與流動性</span>
+                <!-- 左欄：24H 分時圖與資金池資訊 -->
+                <div class="lg:col-span-4 space-y-3">
+                    <div class="dark-sub-panel p-4 rounded-2xl space-y-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="font-bold text-slate-300">24H 盤中走勢</span>
+                            <span class="text-[11px] text-slate-400">高 <strong id="term-high-24h" class="text-slate-200">25.80</strong> / 低 <strong id="term-low-24h" class="text-slate-200">23.60</strong></span>
                         </div>
-                        <div class="flex space-x-1 text-[10px] font-bold">
-                            <span class="px-2 py-0.5 rounded bg-teal-600 text-white">1H</span>
-                            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">24H</span>
-                            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">7D</span>
-                        </div>
+                        <div id="term-main-chart-box"></div>
                     </div>
-
-                    <!-- 動態 SVG 分時走勢面積圖 -->
-                    <div id="term-main-chart-box" class="bg-[#060A13]/90 rounded-2xl p-3 border border-slate-800"></div>
-
-                    <div class="grid grid-cols-2 gap-2.5 text-xs">
-                        <div class="p-3 rounded-xl dark-sub-panel">
-                            <span class="text-[10px] text-slate-400 block">24h 最高價</span>
-                            <span id="term-high-24h" class="font-black text-white mt-0.5 block">25.80 USDC</span>
-                        </div>
-                        <div class="p-3 rounded-xl dark-sub-panel">
-                            <span class="text-[10px] text-slate-400 block">24h 最低價</span>
-                            <span id="term-low-24h" class="font-black text-white mt-0.5 block">23.60 USDC</span>
-                        </div>
+                    <div class="dark-sub-panel p-3.5 rounded-2xl space-y-1.5 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-400">總鎖倉量 (TVL)：</span><span id="pool-detail-tvl" class="font-black text-teal-300">1,250,000 USDC</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">發行企業 / 資金池：</span><span id="pool-detail-issuer" class="font-bold text-white">台科晶圓製造</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">智能合約預言機：</span><span id="pool-detail-oracle" class="font-bold text-slate-200">72 小時內算力節點自動交付</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">持有人群體：</span><span id="pool-detail-holders" class="font-bold text-slate-200">24 家認證科技企業</span></div>
                     </div>
                 </div>
 
-                <!-- 中間：五檔買賣掛單簿 -->
-                <div class="lg:col-span-3 dark-glass-card rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
-                    <div class="flex justify-between items-center">
-                        <h3 class="text-sm font-extrabold text-white">五檔深度掛單簿</h3>
-                        <span id="ob-pair-label" class="text-[11px] font-bold text-teal-400">GPU-H100</span>
+                <!-- 中欄：五檔深度掛單簿（紅買綠賣） -->
+                <div class="lg:col-span-4 dark-sub-panel p-4 rounded-2xl space-y-2.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-extrabold text-white">五檔深度掛單簿</span>
+                        <span id="ob-pair-label" class="font-mono text-teal-300 font-bold">GPU-H100</span>
                     </div>
-                    <div class="text-[11px] font-bold text-slate-400 flex justify-between px-2">
-                        <span>價格 (USDC)</span>
-                        <span>數量</span>
+                    <div class="flex justify-between text-[10px] text-slate-400 px-2">
+                        <span>委託價 (USDC)</span>
+                        <span>掛單規模</span>
                     </div>
-                    <div id="orderbook-asks" class="space-y-1.5"></div>
-                    <div class="py-2 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white flex justify-between items-center">
-                        <span class="text-[11px] text-slate-400">最新價</span>
-                        <span id="ob-last-price" class="text-sm font-black text-amber-400">25.00 USDC</span>
+                    <div id="orderbook-asks" class="space-y-1"></div>
+                    <div class="py-1.5 px-3 rounded-lg bg-slate-950/90 border border-slate-800 flex justify-between items-center text-xs">
+                        <span class="text-slate-400">最新成交</span>
+                        <span id="ob-last-price" class="font-black text-white">25.00 USDC</span>
                     </div>
-                    <div id="orderbook-bids" class="space-y-1.5"></div>
+                    <div id="orderbook-bids" class="space-y-1"></div>
                 </div>
 
-                <!-- 右側：互動下單區 -->
-                <div class="lg:col-span-4 dark-glass-card rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-                    <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-                        <span class="text-xs font-bold text-slate-400">下單主體：</span>
-                        <span id="ex-current-trader-name" class="text-xs font-black text-teal-300">智匯生成式 AI 新創</span>
+                <!-- 右欄：雙維度算力 / 保險下單面板 -->
+                <div class="lg:col-span-4 dark-sub-panel p-4 rounded-2xl space-y-3">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-extrabold text-white">委託下單</span>
+                        <span id="ex-current-trader-name" class="text-[11px] font-bold text-teal-300">智匯生成式 AI 新創</span>
                     </div>
 
-                    <!-- 身份權限鎖定提示框 -->
-                    <div id="exchange-access-lock" class="hidden p-5 rounded-2xl dark-sub-panel text-center space-y-2">
-                        <div class="text-2xl">🔒</div>
-                        <h4 id="lock-title" class="text-sm font-black text-white">此代幣僅限認證科技企業交易</h4>
-                        <p id="lock-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                    <div id="exchange-access-lock" class="hidden p-4 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs space-y-1.5">
+                        <div id="lock-title" class="font-black text-amber-300">此代幣僅限認證科技企業交易</div>
+                        <p id="lock-desc" class="text-slate-300 leading-relaxed"></p>
                     </div>
 
-                    <!-- 正常下單表單 -->
-                    <form id="exchange-order-form" onsubmit="submitExchangeOrder(event)" class="space-y-3.5">
-                        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <form id="exchange-order-form" onsubmit="submitExchangeOrder(event)" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
                             <button type="button" id="btn-side-buy" onclick="setOrderSide('buy')" class="py-2 rounded-lg text-xs font-extrabold bg-rose-600 text-white shadow-sm transition">買入 (Buy)</button>
                             <button type="button" id="btn-side-sell" onclick="setOrderSide('sell')" class="py-2 rounded-lg text-xs font-extrabold text-slate-400 transition">賣出 (Sell)</button>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">委託單價 (USDC)</label>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">委託單價 (USDC / 單位)</label>
                             <input type="number" id="ex-order-price" value="25.0" step="0.1" min="0.1" oninput="updateOrderSummary()" class="w-full rounded-xl dark-input px-3 py-2 text-sm font-black">
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-bold text-slate-300 mb-1">交易數量 (單位)</label>
+                        <!-- 算力代幣專屬：切換「按量交易 (GPU 片數)」或「按時間交易 (小時數)」 -->
+                        <div id="ex-compute-mode-box" class="space-y-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">選擇算力交易計價單位</label>
+                                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                                    <button type="button" id="ex-unit-mode-qty" onclick="setExchangeComputeUnitMode('qty')" class="py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition">按「量」交易 (GPU 片數)</button>
+                                    <button type="button" id="ex-unit-mode-time" onclick="setExchangeComputeUnitMode('time')" class="py-1.5 rounded-lg text-xs font-bold text-slate-400 transition">按「時間」交易 (小時數)</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label id="ex-compute-qty-label" class="block text-xs font-bold text-slate-300 mb-1">交易數量 (GPU 片數)</label>
+                                <input type="number" id="ex-compute-amount" value="10" min="1" oninput="updateOrderSummary()" class="w-full rounded-xl dark-input px-3 py-2 text-sm font-black">
+                            </div>
+                        </div>
+
+                        <!-- 保險代幣專屬：單一憑證單位數量 -->
+                        <div id="ex-insurance-qty-box" class="hidden">
+                            <label class="block text-xs font-bold text-slate-300 mb-1">交易數量 (保險憑證單位)</label>
                             <input type="number" id="ex-order-qty" value="20" min="1" oninput="updateOrderSummary()" class="w-full rounded-xl dark-input px-3 py-2 text-sm font-black">
                         </div>
 
                         <div class="dark-sub-panel p-3 rounded-xl space-y-1 text-xs">
+                            <div id="ex-total-units-row" class="flex justify-between">
+                                <span class="text-slate-400">交易計價單位與數量：</span>
+                                <span id="ex-total-units-text" class="font-extrabold text-teal-300">10 片 GPU（按量計價）</span>
+                            </div>
                             <div class="flex justify-between">
                                 <span class="text-slate-400">預估成交總額：</span>
                                 <span id="ex-total-usdc" class="font-black text-white">500.00 USDC</span>
@@ -1061,35 +1024,45 @@
             computeListings: [
                 {
                     id: 'comp-h100',
-                    tag: 'LLM 微調專案包',
+                    tag: '按量／按時雙模式',
                     spec: 'NVIDIA H100 80GB 叢集',
                     provider: '台科晶圓製造 (大型科技供給方)',
-                    price: 25.0,
-                    available: 400,
-                    packUnits: 10,
-                    addonPremium: 15
+                    unitMode: 'qty', // 'qty' (GPU 片數) | 'time' (小時數)
+                    priceByQty: 120.0,
+                    priceByTime: 25.0,
+                    availableQty: 80,
+                    availableTime: 400,
+                    defaultAmount: 10,
+                    addonRate: 2.5
                 },
                 {
                     id: 'comp-b200',
-                    tag: '高密度訓練彈性包',
+                    tag: '高密度訓練節點',
                     spec: 'NVIDIA B200 液冷旗艦節點',
                     provider: '廣達雲端 AI 資料中心',
-                    price: 38.0,
-                    available: 250,
-                    packUnits: 10,
-                    addonPremium: 30
+                    unitMode: 'time',
+                    priceByQty: 180.0,
+                    priceByTime: 38.0,
+                    availableQty: 50,
+                    availableTime: 250,
+                    defaultAmount: 16,
+                    addonRate: 3.0
                 },
                 {
                     id: 'comp-a100',
-                    tag: '推論服務入門包',
+                    tag: '推論服務彈性池',
                     spec: 'NVIDIA A100 40GB 推論節點',
                     provider: '聯華微電子算力部',
-                    price: 14.5,
-                    available: 600,
-                    packUnits: 10,
-                    addonPremium: 10
+                    unitMode: 'qty',
+                    priceByQty: 65.0,
+                    priceByTime: 14.5,
+                    availableQty: 120,
+                    availableTime: 600,
+                    defaultAmount: 15,
+                    addonRate: 1.5
                 }
             ],
+            sellerMintMode: 'qty',
             activePolicies: [
                 {
                     id: 'POL-2026-01',
@@ -1144,13 +1117,14 @@
                 actor: 'enterprise', // 'enterprise' | 'investor'
                 selectedToken: 'GPU-H100',
                 orderSide: 'buy',
+                computeUnitMode: 'qty', // 'qty' (GPU 片數) | 'time' (小時數)
                 categoryFilter: 'all', // 'all' | 'compute' | 'insurance' | 'fav'
                 favorites: ['GPU-H100', 'INS-TSMC'],
                 tokens: {
                     'GPU-H100': {
                         symbol: 'GPU-H100',
                         shortCode: 'H100',
-                        name: 'H100 算力時數憑證代幣',
+                        name: 'H100 算力資源憑證代幣',
                         category: 'compute',
                         badge: 'B2B 算力代幣',
                         issuer: '台科晶圓製造',
@@ -1161,9 +1135,11 @@
                         low24h: 23.60,
                         sparkline: [23.8, 24.0, 23.9, 24.3, 24.7, 24.5, 24.9, 25.2, 25.0],
                         contract: '0x89F2...41B9',
-                        oracle: '72 小時內算力節點自動交付',
+                        oracle: '支援按 GPU 片數或按小時自動交割',
                         holders: '24 家認證科技企業',
                         lastPrice: 25.0,
+                        priceByQty: 120.0,
+                        priceByTime: 25.0,
                         asks: [
                             { price: 25.4, qty: 80 },
                             { price: 25.2, qty: 120 },
@@ -1189,9 +1165,11 @@
                         low24h: 35.80,
                         sparkline: [36.0, 36.4, 36.8, 37.1, 36.9, 37.5, 38.2, 38.4, 38.0],
                         contract: '0x52D9...18A3',
-                        oracle: 'NVIDIA NVLink 叢集即時算力驗證',
+                        oracle: 'NVIDIA NVLink 叢集按量/按時即時驗證',
                         holders: '18 家 AI 研發企業',
                         lastPrice: 38.0,
+                        priceByQty: 180.0,
+                        priceByTime: 38.0,
                         asks: [
                             { price: 38.5, qty: 50 },
                             { price: 38.3, qty: 90 },
@@ -1484,7 +1462,12 @@ contract ParametricClimateInsurance {
             appState.exchange.selectedToken = symbol;
             const tok = appState.exchange.tokens[symbol];
             if (tok) {
-                document.getElementById('ex-order-price').value = tok.lastPrice.toFixed(1);
+                if (tok.category === 'compute') {
+                    const isQty = appState.exchange.computeUnitMode === 'qty';
+                    document.getElementById('ex-order-price').value = (isQty ? tok.priceByQty : tok.priceByTime).toFixed(1);
+                } else {
+                    document.getElementById('ex-order-price').value = tok.lastPrice.toFixed(1);
+                }
                 // 若使用者點擊保險代幣或算力代幣，自動提示並可平滑捲動至下單終端
                 if (tok.category === 'insurance' && appState.exchange.actor === 'enterprise') {
                     setExchangeActor('investor');
@@ -1498,6 +1481,32 @@ contract ParametricClimateInsurance {
                 const termEl = document.getElementById('trading-terminal-section');
                 if (termEl) termEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
+        }
+
+        function setExchangeComputeUnitMode(mode) {
+            appState.exchange.computeUnitMode = mode;
+            const isQty = mode === 'qty';
+            const qtyBtn = document.getElementById('ex-unit-mode-qty');
+            const timeBtn = document.getElementById('ex-unit-mode-time');
+            if (qtyBtn) {
+                qtyBtn.className = isQty
+                    ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
+                    : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+            }
+            if (timeBtn) {
+                timeBtn.className = !isQty
+                    ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
+                    : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+            }
+            const labelEl = document.getElementById('ex-compute-qty-label');
+            if (labelEl) {
+                labelEl.textContent = isQty ? '交易數量 (GPU 片數)' : '交易時長 (小時數)';
+            }
+            const tok = appState.exchange.tokens[appState.exchange.selectedToken];
+            if (tok && tok.category === 'compute') {
+                document.getElementById('ex-order-price').value = (isQty ? tok.priceByQty : tok.priceByTime).toFixed(1);
+            }
+            updateOrderSummary();
         }
 
         function setOrderSide(side) {
@@ -1519,9 +1528,25 @@ contract ParametricClimateInsurance {
         }
 
         function updateOrderSummary() {
+            const ex = appState.exchange;
+            const tok = ex.tokens[ex.selectedToken];
             const price = parseFloat(document.getElementById('ex-order-price').value) || 0;
-            const qty = parseFloat(document.getElementById('ex-order-qty').value) || 0;
-            const total = price * qty;
+            let totalUnits = 0;
+
+            if (tok && tok.category === 'compute') {
+                const isQty = ex.computeUnitMode === 'qty';
+                totalUnits = Math.max(1, parseInt(document.getElementById('ex-compute-amount')?.value, 10) || 1);
+                const unitsTextEl = document.getElementById('ex-total-units-text');
+                if (unitsTextEl) {
+                    unitsTextEl.textContent = isQty
+                        ? `${totalUnits} 片 GPU（按「量」計價）`
+                        : `${totalUnits} 小時（按「時間」計價）`;
+                }
+            } else {
+                totalUnits = Math.max(1, parseInt(document.getElementById('ex-order-qty')?.value, 10) || 1);
+            }
+
+            const total = price * totalUnits;
             const fee = total * 0.002;
             document.getElementById('ex-total-usdc').textContent = `${total.toFixed(2)} USDC`;
             document.getElementById('ex-fee-usdc').textContent = `${fee.toFixed(2)} USDC`;
@@ -1591,6 +1616,16 @@ contract ParametricClimateInsurance {
 
             const lockBox = document.getElementById('exchange-access-lock');
             const orderForm = document.getElementById('exchange-order-form');
+            const compModeBox = document.getElementById('ex-compute-mode-box');
+            const insQtyBox = document.getElementById('ex-insurance-qty-box');
+            const totalUnitsRow = document.getElementById('ex-total-units-row');
+
+            if (compModeBox && insQtyBox && totalUnitsRow) {
+                const isCompToken = tok.category === 'compute';
+                compModeBox.classList.toggle('hidden', !isCompToken);
+                insQtyBox.classList.toggle('hidden', isCompToken);
+                totalUnitsRow.classList.toggle('hidden', !isCompToken);
+            }
 
             if (tok.category === 'compute' && ex.actor === 'investor') {
                 lockBox.classList.remove('hidden');
@@ -1629,13 +1664,19 @@ contract ParametricClimateInsurance {
             const tok = ex.tokens[ex.selectedToken];
             const u = appState.currentUser;
             const price = parseFloat(document.getElementById('ex-order-price').value);
-            const qty = parseInt(document.getElementById('ex-order-qty').value, 10);
+            const isCompToken = tok.category === 'compute';
+            const isQtyMode = ex.computeUnitMode === 'qty';
+            const qty = isCompToken
+                ? Math.max(1, parseInt(document.getElementById('ex-compute-amount').value, 10) || 1)
+                : Math.max(1, parseInt(document.getElementById('ex-order-qty').value, 10) || 1);
 
             const traderName = u.name;
             const counterParty = tok.issuer;
             const totalUsdc = price * qty;
             const feeUsdc = totalUsdc * 0.002;
             const isBuy = ex.orderSide === 'buy';
+            const unitName = isCompToken ? (isQtyMode ? '片 GPU（按量計價）' : '小時（按時間計價）') : '單位';
+            const dimLabel = `${qty} ${unitName}`;
 
             openConfirmModal({
                 title: `確認${isBuy ? '買入' : '賣出'} ${tok.symbol} 委託單`,
@@ -1643,7 +1684,8 @@ contract ParametricClimateInsurance {
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">下單簽署身份：</span><span class="font-extrabold text-slate-900">${traderName}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">交易代幣標的：</span><span class="font-bold text-slate-900">${tok.symbol}（${tok.name}）</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">委託方向與數量：</span><span class="font-bold ${isBuy ? 'text-rose-600' : 'text-emerald-700'}">${isBuy ? '買入' : '賣出'} ${qty} 單位 @ ${price.toFixed(2)} USDC</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">委託方向與單位：</span><span class="font-bold ${isBuy ? 'text-rose-600' : 'text-emerald-700'}">${isBuy ? '買入' : '賣出'} ${dimLabel}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">委託成交單價：</span><span class="font-bold text-slate-900">${price.toFixed(2)} USDC / ${isCompToken ? (isQtyMode ? '片 GPU' : '小時') : '單位'}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">平臺結算手續費：</span><span class="font-bold text-slate-600">${feeUsdc.toFixed(2)} USDC</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="text-slate-600 font-bold">預估交割總額：</span><span class="text-sm font-black text-slate-900">${totalUsdc.toFixed(2)} USDC</span></div>
                 `,
@@ -1651,7 +1693,7 @@ contract ParametricClimateInsurance {
                     if (isBuy) {
                         tok.bids.unshift({ price: price, qty: qty });
                         tok.bids = tok.bids.slice(0, 4);
-                        if (tok.category === 'compute') {
+                        if (isCompToken) {
                             u.computeHold += qty;
                         } else {
                             const existing = u.portfolio.find(p => p.token === tok.symbol);
@@ -1679,7 +1721,7 @@ contract ParametricClimateInsurance {
                         symbol: tok.symbol,
                         parties: isBuy ? `${counterParty} ➔ ${traderName}` : `${traderName} ➔ 市場買方池`,
                         price: `${price.toFixed(2)} USDC`,
-                        qty: `${qty} 單位`
+                        qty: dimLabel
                     });
 
                     syncGlobalIdentityUI();
@@ -1687,7 +1729,7 @@ contract ParametricClimateInsurance {
                         title: `二級代幣交易大廳點對點交割合約 (${tok.symbol})`,
                         type: 'TechTokAtomicSwap.sol',
                         actor: traderName,
-                        summary: `${isBuy ? '買入' : '賣出'} ${qty} 單位 ${tok.symbol} ｜ 成交單價 ${price.toFixed(2)} USDC`,
+                        summary: `${isBuy ? '買入' : '賣出'} ${dimLabel} ${tok.symbol} ｜ 單價 ${price.toFixed(2)} USDC`,
                         code: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
@@ -1695,12 +1737,9 @@ contract TechTokAtomicSwap {
     string  public trader = "${traderName}";
     string  public tokenSymbol = "${tok.symbol}";
     string  public side = "${isBuy ? 'BUY' : 'SELL'}";
+    string  public billingUnit = "${isCompToken ? (isQtyMode ? 'BY_GPU_QUANTITY' : 'BY_DURATION_HOURS') : 'INSURANCE_UNIT'}";
+    uint256 public orderUnits = ${qty};
     uint256 public unitPriceUSDC = ${Math.round(price * 100)} * 1e4;
-    uint256 public quantity = ${qty};
-
-    function executeAtomicSettlement() external {
-        TechTokDEX.settleOrder(trader, tokenSymbol, quantity, unitPriceUSDC);
-    }
 }`
                     });
                 }
@@ -2046,77 +2085,92 @@ contract TechTokAtomicSwap {
         }
 
         // =========================================================================
-        // 企業專區渲染與互動邏輯
+        // 企業專區切換與渲染邏輯 (B2B 算力買賣 + 永續氣候保險)
         // =========================================================================
         function switchEnterpriseTab(tab) {
             const isComp = tab === 'compute';
-            document.getElementById('ent-panel-compute').classList.toggle('hidden', !isComp);
-            document.getElementById('ent-panel-insurance').classList.toggle('hidden', isComp);
+            const compPanel = document.getElementById('ent-panel-compute');
+            const insPanel = document.getElementById('ent-panel-insurance');
+            if (compPanel) compPanel.classList.toggle('hidden', !isComp);
+            if (insPanel) insPanel.classList.toggle('hidden', isComp);
 
-            document.getElementById('tab-ent-compute').className = isComp
-                ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-600 text-white shadow transition'
-                : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold dark-glass-card text-slate-300 hover:text-white transition';
-            document.getElementById('tab-ent-insurance').className = !isComp
-                ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-600 text-white shadow transition'
-                : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold dark-glass-card text-slate-300 hover:text-white transition';
+            const compBtn = document.getElementById('tab-ent-compute');
+            const insBtn = document.getElementById('tab-ent-insurance');
+            if (compBtn) {
+                compBtn.className = isComp
+                    ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-600 text-white shadow transition'
+                    : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold dark-glass-card text-slate-300 hover:text-white transition';
+            }
+            if (insBtn) {
+                insBtn.className = !isComp
+                    ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-600 text-white shadow transition'
+                    : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold dark-glass-card text-slate-300 hover:text-white transition';
+            }
 
             if (!isComp) {
-                evaluateInsuranceRisk();
-                openGuideModal('ent-insurance', '🛡️ 永續氣候保險保障操作導覽', `
-                    <p>1. 系統已自動讀取您的 <strong>GPU 算力負載</strong>，計算出建議最低投保額度與高溫保費加權係數。</p>
-                    <p>2. 拖動<strong>無段式 Oracle 觸發門檻拉桿</strong>可即時試算純保費與 500 USDC 代幣化建置費；下方亦可一鍵模擬極端天氣觸發理賠。</p>
+                openGuideModal('ent-insurance', '🛡️ 永續氣候保險保障導覽', `
+                    <p>1. <strong>算力負載連動建議保額</strong>：上方水位計會依據企業持有的 GPU 算力規模，自動計算建議最低投保額度。</p>
+                    <p>2. <strong>無段式 Oracle 觸發門檻拉桿</strong>：拖動滑桿可連續微調風速、水庫蓄水率或高溫門檻，右側即時計算保費與 500 USDC 代幣化建置費。</p>
                 `);
+                evaluateInsuranceRisk();
             }
         }
 
         function refreshEnterpriseUI() {
             const u = appState.currentUser;
             const roleInfo = getRoleLabel(u.role);
-            const multiplier = (1 + (u.computeHold / 2500)).toFixed(2);
 
-            const nameEl = document.getElementById('ent-display-name');
-            if (!nameEl) return;
-            nameEl.textContent = u.name;
-            document.getElementById('ent-zone-text').textContent = u.zone;
-            document.getElementById('ent-role-pill').textContent = roleInfo.full;
-            document.getElementById('ent-role-pill').className = `text-xs font-extrabold px-2.5 py-0.5 rounded-full ${roleInfo.cls}`;
-            document.getElementById('ent-usdc-balance').textContent = `${u.usdc.toLocaleString()} USDC`;
-            document.getElementById('ent-compute-hold').textContent = `${u.computeHold.toLocaleString()} GPU 單位`;
-            document.getElementById('ent-risk-multiplier').textContent = `${multiplier}x`;
-
-            const buyerSec = document.getElementById('compute-buyer-section');
-            const sellerSec = document.getElementById('compute-seller-section');
-            if (u.role === 'seller') {
-                buyerSec.classList.add('hidden');
-                sellerSec.classList.remove('hidden');
-            } else {
-                buyerSec.classList.remove('hidden');
-                sellerSec.classList.add('hidden');
+            const rolePill = document.getElementById('ent-role-pill');
+            if (rolePill) {
+                rolePill.textContent = roleInfo.full;
+                rolePill.className = `text-xs font-extrabold px-2.5 py-0.5 rounded-full ${roleInfo.cls}`;
             }
+            const zoneEl = document.getElementById('ent-zone-text');
+            if (zoneEl) zoneEl.textContent = u.zone;
+            const nameEl = document.getElementById('ent-display-name');
+            if (nameEl) nameEl.textContent = u.name;
 
-            // 渲染買方算力專案卡片
+            // 渲染買方算力專案卡片（支援切換「按量交易 (GPU 片數)」或「按時間交易 (小時數)」）
             const gridEl = document.getElementById('compute-listings-grid');
+            if (!gridEl) return;
             gridEl.innerHTML = appState.computeListings.map((item, idx) => {
-                const baseCost = item.price * item.packUnits;
+                const isQty = item.unitMode === 'qty';
+                const unitPrice = isQty ? item.priceByQty : item.priceByTime;
+                const availCount = isQty ? item.availableQty : item.availableTime;
+                const unitSuffix = isQty ? '片 GPU' : '小時';
+                const initAddon = Math.round(item.defaultAmount * item.addonRate);
+                const initTotal = Math.round((unitPrice * item.defaultAmount + initAddon) * 100) / 100;
                 return `
                     <div class="dark-glass-card rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col justify-between space-y-4">
                         <div class="space-y-2">
                             <div class="flex justify-between items-center text-[11px]">
                                 <span class="font-extrabold px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">${item.tag}</span>
-                                <span class="text-slate-400 font-bold">剩餘 ${item.available} 單位</span>
+                                <span id="avail-label-${idx}" class="text-slate-400 font-bold">可調度 ${availCount} ${unitSuffix}</span>
                             </div>
                             <h4 class="text-base font-black text-white">${item.spec}</h4>
                             <p class="text-[11px] text-slate-400">供給方：${item.provider}</p>
-                            <div class="text-2xl font-black text-teal-400 pt-1">${item.price.toFixed(1)} <span class="text-xs font-bold text-slate-400">USDC / GPU小時</span></div>
+                            <div id="price-display-${idx}" class="text-2xl font-black text-teal-400 pt-1">${unitPrice.toFixed(1)} <span class="text-xs font-bold text-slate-400">USDC / ${unitSuffix}</span></div>
                         </div>
 
                         <div class="space-y-3">
+                            <!-- 獨立計價單位切換：按「量」(GPU 片數) 或按「時間」(小時數) -->
+                            <div class="dark-sub-panel p-2.5 rounded-xl space-y-2">
+                                <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
+                                    <button type="button" id="card-mode-qty-${idx}" onclick="setComputeCardMode(${idx}, 'qty')" class="py-1 rounded text-[11px] font-extrabold ${isQty ? 'bg-teal-600 text-white' : 'text-slate-400'} transition">按「量」(GPU 片數)</button>
+                                    <button type="button" id="card-mode-time-${idx}" onclick="setComputeCardMode(${idx}, 'time')" class="py-1 rounded text-[11px] font-extrabold ${!isQty ? 'bg-teal-600 text-white' : 'text-slate-400'} transition">按「時間」(小時數)</button>
+                                </div>
+                                <div>
+                                    <label id="buy-amount-label-${idx}" class="block text-[10px] font-bold text-slate-400 mb-0.5">${isQty ? '購買算力數量 (GPU 片數)' : '租用算力時長 (小時數)'}</label>
+                                    <input type="number" id="buy-amount-${idx}" value="${item.defaultAmount}" min="1" max="500" oninput="updateComputePackBtn(${idx})" class="w-full rounded-lg dark-input px-2.5 py-1.5 text-xs font-black">
+                                </div>
+                            </div>
+
                             <label class="cursor-pointer flex items-start space-x-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
                                 <input type="checkbox" id="addon-chk-${idx}" checked onchange="updateComputePackBtn(${idx})" class="mt-0.5 accent-teal-500">
-                                <span>加購算力營運中斷 & 高溫跳電附加險（+${item.addonPremium} USDC，享 2,500 USDC 停機理賠保障）</span>
+                                <span id="addon-text-${idx}">加購算力營運中斷 & 高溫跳電附加險（+${initAddon} USDC，享 ${(item.defaultAmount * 300).toLocaleString()} USDC 停機理賠保障）</span>
                             </label>
                             <button type="button" id="buy-pack-btn-${idx}" onclick="buyComputePack(${idx})" class="w-full bg-slate-950 hover:bg-teal-600 text-white border border-slate-700 hover:border-teal-400 font-extrabold py-2.5 rounded-xl text-xs transition">
-                                採購彈性專案包 (${item.packUnits} 單位 / ${baseCost + item.addonPremium} USDC)
+                                採購 ${item.defaultAmount} ${unitSuffix} (${initTotal} USDC)
                             </button>
                         </div>
                     </div>
@@ -2132,9 +2186,9 @@ contract TechTokAtomicSwap {
                             <div class="font-black text-white">${item.spec}</div>
                             <div class="text-slate-400 text-[11px] mt-0.5">供給方：${item.provider}</div>
                         </div>
-                        <div class="text-right">
-                            <div class="font-black text-teal-300">${item.price.toFixed(1)} USDC / hr</div>
-                            <div class="text-[11px] text-slate-400">可調度庫存：${item.available} 單位</div>
+                        <div class="text-right space-y-0.5">
+                            <div class="font-black text-teal-300">按量：${item.priceByQty.toFixed(1)} USDC/片（庫存 ${item.availableQty} 片）</div>
+                            <div class="font-bold text-amber-300">按時：${item.priceByTime.toFixed(1)} USDC/小時（庫存 ${item.availableTime} 小時）</div>
                         </div>
                     </div>
                 `).join('');
@@ -2144,30 +2198,52 @@ contract TechTokAtomicSwap {
             renderActivePolicies();
         }
 
+        function setComputeCardMode(idx, mode) {
+            appState.computeListings[idx].unitMode = mode;
+            refreshEnterpriseUI();
+        }
+
         function updateComputePackBtn(idx) {
             const item = appState.computeListings[idx];
+            const isQty = item.unitMode === 'qty';
+            const unitPrice = isQty ? item.priceByQty : item.priceByTime;
+            const unitSuffix = isQty ? '片 GPU' : '小時';
+            const amount = Math.max(1, parseInt(document.getElementById(`buy-amount-${idx}`)?.value, 10) || 1);
             const checked = document.getElementById(`addon-chk-${idx}`)?.checked;
-            const total = item.price * item.packUnits + (checked ? item.addonPremium : 0);
+            const addonCost = Math.round(amount * item.addonRate);
+            const totalCost = Math.round((unitPrice * amount + (checked ? addonCost : 0)) * 100) / 100;
+
+            const addonText = document.getElementById(`addon-text-${idx}`);
+            if (addonText) addonText.textContent = `加購算力營運中斷 & 高溫跳電附加險（+${addonCost} USDC，享 ${(amount * 300).toLocaleString()} USDC 停機理賠保障）`;
+
             const btn = document.getElementById(`buy-pack-btn-${idx}`);
-            if (btn) btn.textContent = `採購彈性專案包 (${item.packUnits} 單位 / ${total} USDC)`;
+            if (btn) btn.textContent = `採購 ${amount} ${unitSuffix} (${totalCost} USDC)`;
         }
 
         function buyComputePack(idx) {
             const item = appState.computeListings[idx];
             const u = appState.currentUser;
+            const isQty = item.unitMode === 'qty';
+            const unitPrice = isQty ? item.priceByQty : item.priceByTime;
+            const unitSuffix = isQty ? '片 GPU' : '小時';
+            const modeTitle = isQty ? '按「量」交易（GPU 算力片數）' : '按「時間」交易（連續小時數）';
+            const amount = Math.max(1, parseInt(document.getElementById(`buy-amount-${idx}`)?.value, 10) || 1);
             const withAddon = document.getElementById(`addon-chk-${idx}`)?.checked;
-            const baseCost = item.price * item.packUnits;
-            const addonCost = withAddon ? item.addonPremium : 0;
-            const totalCost = baseCost + addonCost;
+            const baseCost = Math.round(unitPrice * amount * 100) / 100;
+            const addonCost = withAddon ? Math.round(amount * item.addonRate) : 0;
+            const totalCost = Math.round((baseCost + addonCost) * 100) / 100;
+            const riderCoverage = amount * 300;
 
             openConfirmModal({
                 title: `確認採購 ${item.spec}`,
                 confirmBtnText: '確認採購並上鏈',
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">採購企業：</span><span class="font-extrabold text-slate-900">${u.name}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">算力規格與數量：</span><span class="font-bold text-slate-900">${item.spec} × ${item.packUnits} GPU 小時</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">算力規格：</span><span class="font-bold text-slate-900">${item.spec}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">計價單位模式：</span><span class="font-bold text-indigo-700">${modeTitle}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">採購數量與單價：</span><span class="font-extrabold text-teal-700">${amount} ${unitSuffix} × ${unitPrice.toFixed(1)} USDC</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">算力基本費用：</span><span class="font-bold text-slate-700">${baseCost} USDC</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">高溫跳電附加險：</span><span class="font-bold text-amber-700">${withAddon ? `+${addonCost} USDC (含 2,500 USDC 理賠保障)` : '未加購'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">高溫跳電附加險：</span><span class="font-bold text-amber-700">${withAddon ? `+${addonCost} USDC (含 ${riderCoverage.toLocaleString()} USDC 理賠保障)` : '未加購'}</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="font-bold text-slate-700">應付總金額：</span><span class="text-sm font-black text-slate-900">${totalCost} USDC</span></div>
                 `,
                 onConfirm: () => {
@@ -2175,9 +2251,13 @@ contract TechTokAtomicSwap {
                         showToast('USDC 餘額不足', '請切換至其他企業帳戶或調整採購數量。', 'warning');
                         return;
                     }
-                    u.usdc -= totalCost;
-                    u.computeHold += item.packUnits;
-                    item.available = Math.max(0, item.available - item.packUnits);
+                    u.usdc = Math.round((u.usdc - totalCost) * 100) / 100;
+                    u.computeHold += amount;
+                    if (isQty) {
+                        item.availableQty = Math.max(0, item.availableQty - amount);
+                    } else {
+                        item.availableTime = Math.max(0, item.availableTime - amount);
+                    }
 
                     if (withAddon) {
                         appState.activePolicies.unshift({
@@ -2186,7 +2266,7 @@ contract TechTokAtomicSwap {
                             zone: u.zone,
                             hazardName: '算力營運中斷與高溫跳電附加險',
                             threshold: '機房供電中斷 > 15 分鐘或溫度 ≥ 38°C',
-                            coverage: 2500,
+                            coverage: riderCoverage,
                             premium: addonCost,
                             status: '隨算力憑證生效中'
                         });
@@ -2196,8 +2276,8 @@ contract TechTokAtomicSwap {
                         time: '剛剛',
                         symbol: 'GPU-H100',
                         parties: `${item.provider.split(' ')[0]} ➔ ${u.name}`,
-                        price: `${item.price.toFixed(2)} USDC`,
-                        qty: `${item.packUnits} 單位`
+                        price: `${unitPrice.toFixed(2)} USDC`,
+                        qty: `${amount} ${unitSuffix}`
                     });
 
                     syncGlobalIdentityUI();
@@ -2205,20 +2285,35 @@ contract TechTokAtomicSwap {
                         title: `B2B 算力資源採購智能合約 (${item.spec})`,
                         type: 'ComputeLeaseEscrow.sol',
                         actor: u.name,
-                        summary: `採購 ${item.packUnits} GPU 小時（${withAddon ? '含高溫跳電附加險' : '純算力'}）｜ 總額 ${totalCost} USDC`,
+                        summary: `${modeTitle}：採購 ${amount} ${unitSuffix} ｜ 總額 ${totalCost} USDC`,
                         code: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract ComputeLeaseEscrow {
     string  public lessee = "${u.name}";
     string  public gpuSpec = "${item.spec}";
-    uint256 public gpuHours = ${item.packUnits};
+    string  public billingUnit = "${isQty ? 'BY_GPU_QUANTITY' : 'BY_DURATION_HOURS'}";
+    uint256 public purchasedUnits = ${amount};
     bool    public powerOutageRider = ${withAddon};
-    uint256 public totalPaidUSDC = ${totalCost} * 1e6;
+    uint256 public totalPaidUSDC = ${Math.round(totalCost * 100)} * 1e4;
 }`
                     });
                 }
             });
+        }
+
+        function setSellerMintMode(mode) {
+            appState.sellerMintMode = mode;
+            const isQty = mode === 'qty';
+            document.getElementById('sell-mode-qty').className = isQty
+                ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
+                : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+            document.getElementById('sell-mode-time').className = !isQty
+                ? 'py-1.5 rounded-lg text-xs font-extrabold bg-teal-600 text-white transition'
+                : 'py-1.5 rounded-lg text-xs font-bold text-slate-400 transition';
+            document.getElementById('sell-price-label').textContent = isQty ? '每片 GPU 單價 (USDC)' : '每小時算力單價 (USDC)';
+            document.getElementById('sell-qty-label').textContent = isQty ? '上架算力規模 (GPU 片數)' : '上架算力時長 (小時數)';
+            document.getElementById('sell-comp-price').value = isQty ? 120 : 25;
         }
 
         function listNewCompute(e) {
@@ -2226,7 +2321,9 @@ contract ComputeLeaseEscrow {
             const u = appState.currentUser;
             const spec = document.getElementById('sell-comp-spec').value.trim();
             const price = parseFloat(document.getElementById('sell-comp-price').value);
-            const qty = parseInt(document.getElementById('sell-comp-qty').value, 10);
+            const qty = Math.max(1, parseInt(document.getElementById('sell-comp-qty').value, 10) || 1);
+            const isQty = appState.sellerMintMode === 'qty';
+            const unitSuffix = isQty ? '片 GPU' : '小時';
             const setupFee = 500;
 
             openConfirmModal({
@@ -2235,7 +2332,8 @@ contract ComputeLeaseEscrow {
                 detailsHtml: `
                     <div class="flex justify-between"><span class="text-slate-500">供給企業：</span><span class="font-extrabold text-slate-900">${u.name}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">算力節點規格：</span><span class="font-bold text-slate-900">${spec}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">掛牌單價與數量：</span><span class="font-bold text-teal-700">${price.toFixed(1)} USDC × ${qty} 單位</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">計價單位模式：</span><span class="font-bold text-indigo-700">${isQty ? '按「量」計價 (GPU 片數)' : '按「時間」計價 (小時數)'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">上架數量與單價：</span><span class="font-bold text-teal-700">${qty} ${unitSuffix} × ${price.toFixed(1)} USDC</span></div>
                     <div class="flex justify-between pt-2 border-t border-slate-200"><span class="font-bold text-slate-700">代幣化建置費：</span><span class="text-sm font-black text-slate-900">${setupFee} USDC</span></div>
                 `,
                 onConfirm: () => {
@@ -2245,24 +2343,28 @@ contract ComputeLeaseEscrow {
                         tag: '大廠直供算力包',
                         spec,
                         provider: u.name,
-                        price,
-                        available: qty,
-                        packUnits: 10,
-                        addonPremium: 20
+                        unitMode: appState.sellerMintMode,
+                        priceByQty: isQty ? price : price * 4.5,
+                        priceByTime: isQty ? Math.round((price / 4.5) * 10) / 10 : price,
+                        availableQty: isQty ? qty : Math.max(10, Math.round(qty / 4)),
+                        availableTime: isQty ? qty * 4 : qty,
+                        defaultAmount: Math.min(10, qty),
+                        addonRate: 2.0
                     });
                     syncGlobalIdentityUI();
                     triggerSmartContractExecution({
                         title: `算力資產代幣化鑄造合約 (${spec})`,
                         type: 'ComputeAssetTokenizer.sol',
                         actor: u.name,
-                        summary: `上架 ${qty} 單位 ${spec}（單價 ${price} USDC）｜ 代幣化建置費 ${setupFee} USDC`,
+                        summary: `上架 ${qty} ${unitSuffix}（單價 ${price} USDC / ${unitSuffix}）｜ 建置費 ${setupFee} USDC`,
                         code: `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
 contract ComputeAssetTokenizer {
     string  public issuer = "${u.name}";
     string  public hardwareSpec = "${spec}";
-    uint256 public totalSupplyUnits = ${qty};
+    string  public billingUnit = "${isQty ? 'BY_GPU_QUANTITY' : 'BY_DURATION_HOURS'}";
+    uint256 public mintedSupplyUnits = ${qty};
     uint256 public setupFeePaidUSDC = ${setupFee} * 1e6;
 }`
                     });
