@@ -125,7 +125,7 @@
             <form onsubmit="submitUnifiedOnboarding(event)" class="p-4 sm:p-6 space-y-4">
                 <div>
                     <label class="block text-xs font-extrabold text-slate-300 mb-1">1. 您的名稱 / 企業或機構名稱 <span class="text-rose-400">*</span></label>
-                    <input type="text" id="onboard-user-name" required placeholder="例如：智匯 AI 科技、林博士、永續創投基金..." class="w-full rounded-xl dark-input px-3.5 py-2.5 text-sm font-bold">
+                    <input type="text" id="onboard-user-name" required placeholder="例如：雞博士、阿麟炸積體電路製造股份有限公司、永續創投基金..." class="w-full rounded-xl dark-input px-3.5 py-2.5 text-sm font-bold">
                 </div>
 
                 <div>
@@ -170,7 +170,7 @@
                         <option value="新竹科學園區">新竹科學園區 (Hsinchu Science Park)</option>
                         <option value="南部科學園區">南部科學園區 (Tainan Science Park)</option>
                         <option value="中部科學園區">中部科學園區 (Taichung Science Park)</option>
-                        <option value="新北林口算力園區">新北林口算力園區 (Linkou AI Zone)</option>
+                        <option value="其他">其他 (Other Zone)</option>
                     </select>
                 </div>
 
@@ -585,7 +585,7 @@
                                 <option value="新竹科學園區">新竹科學園區 (Hsinchu)</option>
                                 <option value="南部科學園區">南部科學園區 (Tainan)</option>
                                 <option value="中部科學園區">中部科學園區 (Taichung)</option>
-                                <option value="新北林口算力園區">新北林口算力園區 (Linkou)</option>
+                                <option value="其他">其他 (Other)</option>
                             </select>
                         </div>
                         <div>
@@ -1005,9 +1005,25 @@
                 {
                     name: '廣達雲端 AI 資料中心',
                     role: 'seller',
-                    zone: '新北林口算力園區',
+                    zone: '其他',
                     usdc: 640000,
                     computeHold: 980,
+                    portfolio: []
+                },
+                {
+                    name: '雞博士',
+                    role: 'buyer',
+                    zone: '新竹科學園區',
+                    usdc: 180000,
+                    computeHold: 95,
+                    portfolio: []
+                },
+                {
+                    name: '阿麟炸積體電路製造股份有限公司',
+                    role: 'seller',
+                    zone: '南部科學園區',
+                    usdc: 920000,
+                    computeHold: 1500,
                     portfolio: []
                 },
                 {
